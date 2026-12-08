@@ -22,7 +22,7 @@ import {
   createCase,
   evidenceCount,
   hasAllEvidence,
-  isGuessMode,
+  isDeductionSolved,
   leadSummary,
   markCell,
   searchCell,
@@ -340,16 +340,14 @@ function openSettings() {
 function renderGame({ focusIndex = null } = {}) {
   if (!state) return;
   const evidence = evidenceCount(state);
-  const guess = isGuessMode(state);
   const allEvidence = hasAllEvidence(state);
+  const solved = isDeductionSolved(state);
 
   caseTitle.textContent = state.caseData.title;
-  caseMeta.textContent = `Warrants ${state.warrants} · Evidence ${evidence}/${EVIDENCE_TARGET}${
-    guess ? ' · Guess' : ''
-  }`;
+  caseMeta.textContent = `Warrants ${state.warrants} · Evidence ${evidence}/${EVIDENCE_TARGET}`;
 
-  if (allEvidence) caseButton.textContent = `Case file · Accuse`;
-  else if (guess) caseButton.textContent = `Case file · Guess`;
+  if (allEvidence && solved) caseButton.textContent = 'Case file · Accuse';
+  else if (allEvidence) caseButton.textContent = 'Case file · Solve';
   else caseButton.textContent = `Case file · ${evidence}/${EVIDENCE_TARGET}`;
   caseButton.disabled = state.phase !== PHASE.PLAYING;
 
@@ -484,7 +482,7 @@ function requestRestart() {
 
 function appendWarrantWarning() {
   if (state.warrants <= 0 && !hasAllEvidence(state)) {
-    setLog(`${lastMessage} No warrants: accusations are now guesses.`);
+    setLog(`${lastMessage} No warrants left for further searches.`);
   }
 }
 
@@ -573,7 +571,11 @@ function openCaseFile() {
       const event = accuse(state, name);
       if (event.type === 'locked') {
         playCue(CUE.locked);
-        setLog(`Accuse locked · ${event.needed} more evidence.`);
+        setLog(
+          event.reason === 'deduction'
+            ? 'Accusation locked · solve the deduction.'
+            : `Accuse locked · ${event.needed} more evidence.`,
+        );
         return;
       }
       if (event.type === 'win' || event.type === 'lose') {
@@ -583,6 +585,15 @@ function openCaseFile() {
         renderGame();
         showResult();
       }
+    },
+    onDeductionChange: () => {
+      persist();
+      renderGame();
+    },
+    onCheck: (result) => {
+      persist();
+      renderGame();
+      playCue(result.solved ? CUE.clue : CUE.locked);
     },
   });
   caseDialog.showModal();
@@ -622,8 +633,10 @@ function howToHtml() {
     '<p>Tap a hidden room once to mark it. Tap a marked room to search it. Hold a mark, right-click, or press Delete to clear it. A number in an open room counts clues in its eight neighbouring rooms.</p>',
     '<h3>Testimony</h3>',
     '<p>A witness statement rules out its row inside the sector — 9 rooms, then 6, then 3. Testimony restores 1 warrant. Empty rooms spend 1 warrant.</p>',
+    '<h3>Deduction</h3>',
+    '<p>Each case has three categories with five values each. Assign one value per category to every suspect; every value is used once. Six evidence clues describe relations between suspects and values. The crime fact gives the culprit\'s three values.</p>',
     '<h3>Accuse</h3>',
-    '<p>Open the Case File to read the evidence, testimony and the current Lead. Accusations unlock at <strong>6/6 evidence</strong>. If warrants reach 0 first, accusations become guesses. A wrong accusation ends the case.</p>',
+    '<p>Open the Case File, fill the deduction grid and press <strong>Check deduction</strong>. Accusations unlock only at <strong>6/6 evidence</strong> and a solved grid. A wrong accusation ends the case.</p>',
     '<h3>Saved cases</h3>',
     '<p>Your current case is saved on this device after every mark and search. Leave to Home and press <strong>Play</strong> to resume it.</p>',
   ].join('');
@@ -844,7 +857,7 @@ if (new URLSearchParams(location.search).has('debug')) {
       for (const cell of state.cells) {
         if (
           (cell.type === 'clue' || cell.type === 'scene') &&
-          cell.clue.kind !== 'flavor' &&
+          cell.clue.kind === 'evidence' &&
           !state.caseData.found.includes(cell.clue)
         ) {
           state.caseData.found.push(cell.clue);

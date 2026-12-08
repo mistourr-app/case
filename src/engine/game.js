@@ -1,10 +1,14 @@
 import {
-  CLUE_DENSITY,
   EVIDENCE_TARGET,
   PHASE,
   START_WARRANTS,
 } from './constants.js';
-import { CASE_TEMPLATES, EXTRA_FLAVOR } from './cases.js';
+import { CASE_TEMPLATES } from './cases.js';
+import {
+  crimeCulprit,
+  gridMatchesSolution,
+  isGridComplete,
+} from './deduction.js';
 import { randomInt } from './rng.js';
 
 const SECTOR_SIZE = 3;
@@ -58,7 +62,7 @@ function isClueCell(cell) {
 }
 
 function isEvidenceCell(cell) {
-  return isClueCell(cell) && cell.clue?.kind !== 'flavor';
+  return isClueCell(cell) && !isTestimonyClue(cell.clue);
 }
 
 function computeNumbers(state) {
@@ -78,9 +82,17 @@ function foundClue(state, clue) {
   );
 }
 
-/** Testimony is stored as the legacy `flavor` kind for old saves. */
+/** Testimony keeps `flavor` as a legacy alias for old local data. */
 export function isTestimonyClue(clue) {
-  return clue?.kind === 'flavor' || clue?.kind === 'testimony';
+  return clue?.kind === 'testimony' || clue?.kind === 'flavor';
+}
+
+export function findTestimonyInLead(state) {
+  const candidates = state?.caseData?.lead?.candidates || [];
+  const index = candidates.find((candidate) =>
+    isTestimonyClue(state.cells[candidate]?.clue),
+  );
+  return typeof index === 'number' ? index : null;
 }
 
 export function leadSummary(state) {
@@ -262,10 +274,10 @@ export function migrateCase(state, { rng = Math.random } = {}) {
   if (!Array.isArray(state.caseData.found)) state.caseData.found = [];
 
   for (const cell of state.cells || []) {
-    if (cell?.clue?.kind === 'testimony') cell.clue.kind = 'flavor';
+    if (cell?.clue?.kind === 'flavor') cell.clue.kind = 'testimony';
   }
   for (const clue of state.caseData.found) {
-    if (clue?.kind === 'testimony') clue.kind = 'flavor';
+    if (clue?.kind === 'flavor') clue.kind = 'testimony';
   }
 
   const lead = state.caseData.lead;
@@ -322,29 +334,15 @@ export function createCase({
   const total = cols * rows;
   const cells = Array.from({ length: total }, blankCell);
 
-  const evidencePool = template.clues
-    .filter((clue) => clue.kind !== 'flavor')
-    .map((clue) => ({ ...clue }));
-  const templateFlavor = template.clues
-    .filter((clue) => clue.kind === 'flavor')
-    .map((clue) => ({ ...clue }));
-
-  const targetTotal = Math.max(12, Math.round(total * CLUE_DENSITY));
-  const flavorCount = Math.min(
-    templateFlavor.length + EXTRA_FLAVOR.length,
-    Math.max(6, targetTotal - evidencePool.length),
-  );
-  const flavorPool = shuffle(
-    [
-      ...templateFlavor,
-      ...EXTRA_FLAVOR.map((text) => ({ text, kind: 'flavor' })),
-    ],
-    rng,
-  ).slice(0, flavorCount);
+  const clues = template.clues.map((clue) => ({
+    ...clue,
+    constraints: clue.constraints.map((constraint) => ({ ...constraint })),
+  }));
+  const evidencePool = clues.filter((clue) => clue.kind === 'evidence');
+  const testimonyPool = clues.filter((clue) => clue.kind === 'testimony');
 
   const sceneClue = evidencePool[randomInt(rng, evidencePool.length)];
   const remainingEvidence = evidencePool.filter((clue) => clue !== sceneClue);
-  const remainingClues = shuffle([...remainingEvidence, ...flavorPool], rng);
 
   const sceneIndex = randomInt(rng, total);
   const sceneCell = cells[sceneIndex];
@@ -352,17 +350,63 @@ export function createCase({
   sceneCell.revealed = true;
   sceneCell.clue = sceneClue;
 
-  const spots = shuffle(
-    Array.from({ length: total }, (_, index) => index).filter(
-      (index) => index !== sceneIndex,
-    ),
-    rng,
+  const open = Array.from({ length: total }, (_, index) => index).filter(
+    (index) => index !== sceneIndex,
+  );
+  const used = new Set([sceneIndex]);
+
+  function takeSpot(pool) {
+    let available = pool.filter((index) => !used.has(index));
+    if (available.length === 0) {
+      available = open.filter((index) => !used.has(index));
+    }
+    const index = available[randomInt(rng, available.length)];
+    used.add(index);
+    return index;
+  }
+
+  const evidenceSpots = [];
+  for (const clue of remainingEvidence) {
+    const index = takeSpot(open);
+    evidenceSpots.push(index);
+    const cell = cells[index];
+    cell.type = 'clue';
+    cell.clue = clue;
+  }
+
+  // Give every evidence spot at least one testimony within a 3×3 sector when
+  // possible, so a Lead reliably contains a witness rather than testimony
+  // existing only in theory. The remaining testimony is spread near evidence.
+  const testimony = [...testimonyPool];
+  function distance(a, b) {
+    return Math.max(
+      Math.abs(Math.floor(a / cols) - Math.floor(b / cols)),
+      Math.abs((a % cols) - (b % cols)),
+    );
+  }
+
+  for (const spot of evidenceSpots) {
+    if (testimony.length === 0) break;
+    const pool = open.filter(
+      (index) => !used.has(index) && distance(index, spot) <= 2,
+    );
+    if (pool.length === 0) continue;
+    const index = pool[randomInt(rng, pool.length)];
+    used.add(index);
+    const cell = cells[index];
+    cell.type = 'clue';
+    cell.clue = testimony.shift();
+  }
+
+  const nearEvidence = open.filter((index) =>
+    evidenceSpots.some((spot) => distance(index, spot) <= 2),
   );
 
-  for (let index = 0; index < remainingClues.length; index += 1) {
-    const cell = cells[spots[index]];
+  while (testimony.length > 0) {
+    const index = takeSpot(nearEvidence.length > 0 ? nearEvidence : open);
+    const cell = cells[index];
     cell.type = 'clue';
-    cell.clue = remainingClues[index];
+    cell.clue = testimony.shift();
   }
 
   const state = {
@@ -376,8 +420,26 @@ export function createCase({
       title: template.title,
       suspects: template.suspects.map((suspect) => ({ ...suspect })),
       culprit: template.culprit,
+      categories: template.categories.map((category) => ({
+        ...category,
+        values: [...category.values],
+      })),
+      solution: template.solution.map((row) => ({ ...row })),
+      crime: { ...template.crime },
+      clues,
+      deduction: {
+        assignments: Object.fromEntries(
+          template.suspects.map((suspect) => [
+            suspect.name,
+            Object.fromEntries(
+              template.categories.map((category) => [category.key, '']),
+            ),
+          ]),
+        ),
+        solved: false,
+      },
       found: [sceneClue],
-      totalClues: remainingClues.length + 1,
+      totalClues: clues.length,
     },
   };
 
@@ -395,11 +457,51 @@ export function hasAllEvidence(state) {
   return evidenceCount(state) >= EVIDENCE_TARGET;
 }
 
-export function isGuessMode(state) {
-  return (
-    state?.phase === PHASE.PLAYING &&
-    !hasAllEvidence(state) &&
-    state.warrants <= 0
+export function isDeductionSolved(state) {
+  return Boolean(state?.caseData?.deduction?.solved);
+}
+
+export function setDeductionValue(state, suspectName, categoryKey, value) {
+  const deduction = state?.caseData?.deduction;
+  const category = state?.caseData?.categories?.find(
+    (entry) => entry.key === categoryKey,
+  );
+  if (!deduction || !category) return false;
+  if (value !== '' && !category.values.includes(value)) return false;
+  if (!deduction.assignments[suspectName]) return false;
+  if (deduction.assignments[suspectName][categoryKey] === value) return false;
+  deduction.assignments[suspectName][categoryKey] = value;
+  deduction.solved = false;
+  return true;
+}
+
+export function checkDeduction(state) {
+  const deduction = state?.caseData?.deduction;
+  if (!deduction) return { solved: false, complete: false };
+  const complete = isGridComplete(
+    state.caseData.categories,
+    state.caseData.suspects.map((suspect) => suspect.name),
+    deduction.assignments,
+  );
+  const solved =
+    complete &&
+    gridMatchesSolution(
+      state.caseData.categories,
+      state.caseData.solution,
+      state.caseData.suspects.map((suspect) => suspect.name),
+      deduction.assignments,
+    );
+  deduction.solved = solved;
+  return { solved, complete };
+}
+
+export function crimeCulpritName(state) {
+  if (!state?.caseData) return null;
+  return crimeCulprit(
+    state.caseData.categories,
+    state.caseData.solution,
+    state.caseData.suspects.map((suspect) => suspect.name),
+    state.caseData.crime,
   );
 }
 
@@ -469,10 +571,15 @@ export function accuse(state, name) {
     return { type: 'inactive' };
   }
 
-  const gateOpen = hasAllEvidence(state);
-  const guess = isGuessMode(state);
-  if (!gateOpen && !guess) {
-    return { type: 'locked', needed: EVIDENCE_TARGET - evidenceCount(state) };
+  if (!hasAllEvidence(state)) {
+    return {
+      type: 'locked',
+      reason: 'evidence',
+      needed: EVIDENCE_TARGET - evidenceCount(state),
+    };
+  }
+  if (!isDeductionSolved(state)) {
+    return { type: 'locked', reason: 'deduction', needed: 0 };
   }
 
   const suspect = state.caseData.suspects.find((item) => item.name === name);
@@ -481,16 +588,17 @@ export function accuse(state, name) {
   const correct = name === state.caseData.culprit;
   if (correct) {
     state.phase = PHASE.WON;
-    const text = guess
-      ? `${name} was the culprit. A guess, but the right one.`
-      : `${name} was the culprit. The case is closed.`;
-    state.result = { kind: 'win', title: 'Case closed.', text, accused: name };
+    state.result = {
+      kind: 'win',
+      title: 'Case closed.',
+      text: `${name} was the culprit. The case is closed.`,
+      accused: name,
+    };
   } else {
     state.phase = PHASE.LOST;
-    const title = guess ? 'Wrong guess.' : 'Wrong accusation.';
     state.result = {
       kind: 'lose',
-      title,
+      title: 'Wrong accusation.',
       text: `${name} is innocent. The real culprit was ${state.caseData.culprit}.`,
       accused: name,
     };
@@ -498,7 +606,6 @@ export function accuse(state, name) {
 
   return {
     type: correct ? 'win' : 'lose',
-    guess,
     result: state.result,
   };
 }

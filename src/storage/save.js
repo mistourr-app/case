@@ -1,8 +1,8 @@
 import { migrateCase } from '../engine/game.js';
 
 const SAVE_KEY = 'closing-argument.save.v1';
-const SAVE_VERSION = 2;
-const ACCEPTED_VERSIONS = new Set([1, 2]);
+const SAVE_VERSION = 4;
+const ACCEPTED_VERSIONS = new Set([SAVE_VERSION]);
 
 function storageOrNull(storage) {
   if (storage) return storage;
@@ -44,6 +44,74 @@ function validLead(lead, cellCount) {
   );
 }
 
+function validCategories(categories) {
+  if (!Array.isArray(categories) || categories.length !== 3) return false;
+  const keys = new Set();
+  for (const category of categories) {
+    if (!isObject(category) || typeof category.key !== 'string') return false;
+    if (typeof category.label !== 'string') return false;
+    if (!Array.isArray(category.values) || category.values.length !== 5) {
+      return false;
+    }
+    if (new Set(category.values).size !== 5) return false;
+    if (category.values.some((value) => typeof value !== 'string')) return false;
+    if (keys.has(category.key)) return false;
+    keys.add(category.key);
+  }
+  return true;
+}
+
+function validSolution(categories, solution) {
+  if (!Array.isArray(solution) || solution.length !== 5) return false;
+  return solution.every(
+    (row) =>
+      isObject(row) &&
+      categories.every(
+        (category) =>
+          typeof row[category.key] === 'string' &&
+          category.values.includes(row[category.key]),
+      ),
+  );
+}
+
+function validCrime(categories, crime) {
+  return (
+    isObject(crime) &&
+    categories.every(
+      (category) =>
+        typeof crime[category.key] === 'string' &&
+        category.values.includes(crime[category.key]),
+    )
+  );
+}
+
+function validClues(clues) {
+  if (!Array.isArray(clues) || clues.length !== 14) return false;
+  let evidence = 0;
+  let testimony = 0;
+  for (const clue of clues) {
+    if (!isObject(clue) || typeof clue.id !== 'string') return false;
+    if (typeof clue.text !== 'string') return false;
+    if (!Array.isArray(clue.constraints)) return false;
+    if (clue.kind === 'evidence') evidence += 1;
+    else if (clue.kind === 'testimony') testimony += 1;
+    else return false;
+  }
+  return evidence === 6 && testimony === 8;
+}
+
+function validDeduction(caseData) {
+  const deduction = caseData.deduction;
+  if (!isObject(deduction) || !isObject(deduction.assignments)) return false;
+  if (typeof deduction.solved !== 'boolean') return false;
+  return caseData.suspects.every((suspect) =>
+    caseData.categories.every((category) => {
+      const value = deduction.assignments[suspect.name]?.[category.key];
+      return value === '' || category.values.includes(value);
+    }),
+  );
+}
+
 function validCaseData(caseData, cellCount) {
   if (!isObject(caseData)) return false;
   if (typeof caseData.title !== 'string' || !caseData.title) return false;
@@ -52,13 +120,16 @@ function validCaseData(caseData, cellCount) {
   }
   for (const suspect of caseData.suspects) {
     if (!isObject(suspect) || typeof suspect.name !== 'string') return false;
-    if (typeof suspect.color !== 'string') return false;
-    if (typeof suspect.hand !== 'string') return false;
     if (typeof suspect.role !== 'string') return false;
   }
   if (!caseData.suspects.some((suspect) => suspect.name === caseData.culprit)) {
     return false;
   }
+  if (!validCategories(caseData.categories)) return false;
+  if (!validSolution(caseData.categories, caseData.solution)) return false;
+  if (!validCrime(caseData.categories, caseData.crime)) return false;
+  if (!validClues(caseData.clues)) return false;
+  if (!validDeduction(caseData)) return false;
   if (!Array.isArray(caseData.found)) return false;
   if (!caseData.found.every((clue) => isObject(clue) && typeof clue.text === 'string')) {
     return false;
@@ -110,7 +181,11 @@ export function loadCase(storage) {
     const text = store.getItem(SAVE_KEY);
     if (!text) return null;
     const payload = JSON.parse(text);
-    if (!isObject(payload) || !ACCEPTED_VERSIONS.has(payload.v)) return null;
+    if (!isObject(payload) || !ACCEPTED_VERSIONS.has(payload.v)) {
+      // Old three-trait / 3-clue cases cannot be completed as a logic grid.
+      store.removeItem(SAVE_KEY);
+      return null;
+    }
     if (!validState(payload.state)) return null;
     return migrateCase(payload.state);
   } catch {
