@@ -1,6 +1,6 @@
 /* Pause — Sudoku shell, case-game content.
    Full-screen canvas (no art), title 32/35, mono meta, bottom-anchored actions
-   (Resume 48, Home/Restart 44), footer Credits · Settings · How to play.
+   (Resume 48, Home/Restart 44), footer Settings · How to play.
    Loaded after the Quiet Grid bundle. */
 
 .ds-pause {

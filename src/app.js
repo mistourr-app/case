@@ -32,15 +32,12 @@ import { renderCaseFile } from './ui/case-file.js';
 import { homeModel } from './ui/home.js';
 import { pauseModel } from './ui/pause.js';
 
-const VERSION = 'v1.2.0 · Quiet Grid 0.4.6';
-
 const root = document.getElementById('app');
 const home = document.getElementById('home-screen');
 const game = document.getElementById('game-screen');
 const homePlay = document.getElementById('home-play');
 const homePlayMeta = document.getElementById('home-play-meta');
 const homeHow = document.getElementById('home-how');
-const homeCredits = document.getElementById('home-credits');
 const homeSettings = document.getElementById('home-settings');
 const caseTitle = document.getElementById('case-title');
 const caseMeta = document.getElementById('case-meta');
@@ -56,7 +53,6 @@ const pauseBody = document.getElementById('pause-body');
 const pauseResume = document.getElementById('pause-resume');
 const pauseHome = document.getElementById('pause-home');
 const pauseRestart = document.getElementById('pause-restart');
-const pauseCredits = document.getElementById('pause-credits');
 const pauseSettings = document.getElementById('pause-settings');
 const pauseHow = document.getElementById('pause-how');
 const caseDialog = document.getElementById('case-dialog');
@@ -622,14 +618,6 @@ function howToHtml() {
   ].join('');
 }
 
-function creditsHtml() {
-  return [
-    `<p><strong>CASE</strong> ${VERSION}</p>`,
-    '<p>Cases, clues and code made in-house. No account, ads or analytics. Works offline after the first load.</p>',
-    '<p>Ambient music: “Ana” provided by mobygratis. Typefaces: Inter and JetBrains Mono, SIL Open Font License 1.1.</p>',
-  ].join('');
-}
-
 function openConfirm({ title, text, label, onConfirm, opener }) {
   confirmTitle.textContent = title;
   confirmText.textContent = text;
@@ -670,9 +658,6 @@ root.addEventListener('keydown', () => feedback.unlock());
 
 homePlay.addEventListener('click', handleHomePlay);
 homeHow.addEventListener('click', () => openInfo('How to play', howToHtml()));
-homeCredits.addEventListener('click', () =>
-  openInfo('Credits', creditsHtml()),
-);
 homeSettings.addEventListener('click', openSettings);
 
 gamePause.addEventListener('click', () => {
@@ -713,7 +698,6 @@ pauseResume.addEventListener('click', () => {
 });
 pauseHome.addEventListener('click', requestHome);
 pauseRestart.addEventListener('click', requestRestart);
-pauseCredits.addEventListener('click', () => openInfo('Credits', creditsHtml()));
 pauseSettings.addEventListener('click', openSettings);
 pauseHow.addEventListener('click', () => openInfo('How to play', howToHtml()));
 
@@ -838,7 +822,6 @@ if (new URLSearchParams(location.search).has('debug')) {
     resumeGame,
     openSettings,
     openHowTo: () => openInfo('How to play', howToHtml()),
-    openCredits: () => openInfo('Credits', creditsHtml()),
     setTheme: (theme) => setPref({ theme }),
     getPrefs: () => ({ ...prefs }),
     fillEvidence() {
