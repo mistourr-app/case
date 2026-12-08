@@ -30,7 +30,7 @@ import {
 import { createBoard } from './ui/board.js';
 import { renderCaseFile } from './ui/case-file.js';
 
-const VERSION = 'v1.2.0 · Quiet Grid 0.4.1';
+const VERSION = 'v1.2.0 · Quiet Grid 0.4.2';
 
 const root = document.getElementById('app');
 const home = document.getElementById('home-screen');
