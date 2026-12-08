@@ -1,0 +1,121 @@
+.screen--home {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+.home-brand {
+  padding-top: clamp(34px, 11svh, 88px);
+}
+
+.ds-home__wordmark {
+  line-height: var(--ds-font-line-heading);
+}
+
+.ds-home__footer {
+  gap: 2px var(--ds-space-2);
+}
+
+.game {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  height: 100vh;
+  height: 100svh;
+  padding:
+    max(var(--ds-space-2), env(safe-area-inset-top))
+    max(var(--ds-space-3), env(safe-area-inset-right))
+    max(var(--ds-space-2), env(safe-area-inset-bottom))
+    max(var(--ds-space-3), env(safe-area-inset-left));
+  overflow: hidden;
+}
+
+.game__top {
+  flex: 0 0 auto;
+}
+
+.game__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.game__meta {
+  margin: 0;
+  color: var(--ds-text-muted);
+  font-family: var(--ds-font-family-mono);
+  font-size: var(--ds-font-size-sm);
+  font-weight: var(--ds-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--ds-font-line-heading);
+  white-space: nowrap;
+}
+
+.game__log {
+  flex: 0 0 auto;
+  min-height: 3em;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-font-size-sm);
+  line-height: var(--ds-font-line-text);
+}
+
+.game__board {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.game__board .ds-grid {
+  flex: 1 1 auto;
+  height: 100%;
+}
+
+.game__actions {
+  flex: 0 0 auto;
+  padding-top: var(--ds-space-1);
+}
+
+.menu-list {
+  gap: var(--ds-space-2);
+}
+
+.info-body {
+  gap: var(--ds-space-3);
+}
+
+.info-body h3 {
+  margin: 0;
+  font-family: var(--ds-font-family-ui);
+  font-size: var(--ds-font-size-md);
+  font-weight: var(--ds-font-weight-semibold);
+  line-height: var(--ds-font-line-heading);
+}
+
+.info-body p,
+.info-body ul {
+  margin: 0;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-font-size-md);
+  line-height: var(--ds-font-line-text);
+}
+
+.info-body ul {
+  padding-left: var(--ds-space-4);
+}
+
+.info-body li + li {
+  margin-top: var(--ds-space-1);
+}
+
+.info-body strong {
+  color: var(--ds-text-primary);
+  font-weight: var(--ds-font-weight-semibold);
+}
+
+@media (max-height: 620px) {
+  .game__log {
+    min-height: 1.5em;
+  }
+}
