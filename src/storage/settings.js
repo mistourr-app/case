@@ -1,6 +1,11 @@
 const SETTINGS_KEY = 'closing-argument.settings.v1';
 
+export const THEMES = Object.freeze(['system', 'light', 'dark']);
+export const MOTIONS = Object.freeze(['system', 'on', 'off']);
+
 export const DEFAULT_SETTINGS = Object.freeze({
+  theme: 'system',
+  reduceMotion: 'system',
   sound: true,
   music: true,
   haptics: true,
@@ -16,12 +21,29 @@ function storageOrNull(storage) {
   }
 }
 
+function normalizeTheme(value) {
+  return THEMES.includes(value) ? value : DEFAULT_SETTINGS.theme;
+}
+
+function normalizeMotion(value) {
+  // Older builds stored "reduced"; keep it as the explicit "on" choice.
+  if (value === 'reduced') return 'on';
+  return MOTIONS.includes(value) ? value : DEFAULT_SETTINGS.reduceMotion;
+}
+
 export function normalizeSettings(input = {}) {
   const source = input && typeof input === 'object' ? input : {};
   const volume = Number(source.volume);
   return {
+    theme: normalizeTheme(source.theme),
+    reduceMotion: normalizeMotion(source.reduceMotion ?? source.motion),
     sound: typeof source.sound === 'boolean' ? source.sound : DEFAULT_SETTINGS.sound,
-    music: typeof source.music === 'boolean' ? source.music : DEFAULT_SETTINGS.music,
+    music:
+      typeof source.music === 'boolean'
+        ? source.music
+        : typeof source.ambient === 'boolean'
+          ? source.ambient
+          : DEFAULT_SETTINGS.music,
     haptics:
       typeof source.haptics === 'boolean' ? source.haptics : DEFAULT_SETTINGS.haptics,
     volume: Number.isFinite(volume)

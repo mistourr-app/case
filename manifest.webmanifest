@@ -1,14 +1,14 @@
 {
-  "name": "Closing Argument",
-  "short_name": "Closing",
-  "description": "A quiet detective logic puzzle. Read the room, find the evidence, name the culprit.",
+  "name": "A Quiet Case",
+  "short_name": "CASE",
+  "description": "A quiet case. Clues, suspects and warrants, worked through by hand. Offline, no accounts, no noise.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f3ecdf",
-  "theme_color": "#f3ecdf",
+  "background_color": "#f3efe4",
+  "theme_color": "#f3efe4",
   "icons": [
     {
       "src": "./assets/icons/icon-192.png",

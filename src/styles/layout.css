@@ -3,37 +3,6 @@
   min-height: 100svh;
 }
 
-.home-brand {
-  padding-top: clamp(34px, 11svh, 88px);
-}
-
-.ds-home__wordmark {
-  line-height: var(--ds-font-line-heading);
-}
-
-.ds-home__footer {
-  gap: 2px var(--ds-space-2);
-}
-
-.ds-home__label.home-continue__text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  overflow: visible;
-  white-space: normal;
-}
-
-.home-continue__meta {
-  overflow: hidden;
-  color: var(--ds-text-muted);
-  font-family: var(--ds-font-family-mono);
-  font-size: var(--ds-font-size-xs);
-  font-weight: var(--ds-font-weight-regular);
-  line-height: var(--ds-font-line-heading);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .settings-hint {
   margin: var(--ds-space-2) 0 0;
   color: var(--ds-text-muted);
@@ -85,10 +54,12 @@
   flex: 0 0 auto;
   min-height: 3em;
   margin: 0;
-  overflow: hidden;
+  overflow: visible;
   color: var(--ds-text-muted);
   font-size: var(--ds-font-size-sm);
   line-height: var(--ds-font-line-text);
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .game__board {
@@ -116,16 +87,20 @@
 }
 
 .info-body h3 {
-  margin: 0;
+  margin: var(--ds-space-4) 0 0;
   font-family: var(--ds-font-family-ui);
   font-size: var(--ds-font-size-md);
   font-weight: var(--ds-font-weight-semibold);
   line-height: var(--ds-font-line-heading);
 }
 
+.info-body h3:first-child {
+  margin-top: 0;
+}
+
 .info-body p,
 .info-body ul {
-  margin: 0;
+  margin: var(--ds-space-1) 0 0;
   color: var(--ds-text-muted);
   font-size: var(--ds-font-size-md);
   line-height: var(--ds-font-line-text);
@@ -142,6 +117,28 @@
 .info-body strong {
   color: var(--ds-text-primary);
   font-weight: var(--ds-font-weight-semibold);
+}
+
+@media (max-width: 359px) {
+  /* At 280 px the inline segmented rows cannot share a line with their
+     labels without wrapping the label. Stack exactly those two rows. */
+  .ds-dialog__body .ds-setting--static:not(.ds-setting--stack) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ds-dialog__body .ds-setting--static:not(.ds-setting--stack) .ds-setting__control {
+    margin-top: var(--ds-space-2);
+  }
+
+  .ds-dialog__body .ds-setting--static:not(.ds-setting--stack) .ds-segmented--inline {
+    display: flex;
+    width: 100%;
+  }
+
+  .ds-dialog__body .ds-setting--static:not(.ds-setting--stack) .ds-segmented__button {
+    flex: 1 1 0;
+  }
 }
 
 @media (max-height: 620px) {

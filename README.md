@@ -1,12 +1,12 @@
-# Closing Argument
+# A Quiet Case
 
-A quiet detective logic puzzle. Five suspects, six pieces of evidence, one
-culprit. Read the room, spend warrants, and name the person who did it.
+A quiet case. Clues, suspects and warrants, worked through by hand. Read the
+room, spend warrants, and name the person who did it.
 
 - Play: <https://mistourr-app.github.io/closing-argument/>
 - Version: 1.2.0
-- Build: 01228b77c2
-- Design system: Quiet Grid 0.4.5
+- Build: 0ed8da0ac1
+- Design system: Quiet Grid 0.4.6
 
 This repository contains the deploy artifact only. The source lives in the
 Studio monorepo. The game runs fully in the browser, works offline after the
