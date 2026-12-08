@@ -2,6 +2,7 @@ const SETTINGS_KEY = 'closing-argument.settings.v1';
 
 export const DEFAULT_SETTINGS = Object.freeze({
   sound: true,
+  music: true,
   haptics: true,
   volume: 100,
 });
@@ -20,6 +21,7 @@ export function normalizeSettings(input = {}) {
   const volume = Number(source.volume);
   return {
     sound: typeof source.sound === 'boolean' ? source.sound : DEFAULT_SETTINGS.sound,
+    music: typeof source.music === 'boolean' ? source.music : DEFAULT_SETTINGS.music,
     haptics:
       typeof source.haptics === 'boolean' ? source.haptics : DEFAULT_SETTINGS.haptics,
     volume: Number.isFinite(volume)

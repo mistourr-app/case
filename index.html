@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3ecdf">
 <meta name="description" content="Closing Argument — a quiet detective logic puzzle. Read the room, find the evidence, name the culprit.">
 <meta name="app-env" content="production">
-<meta name="app-build" content="b74b6892ce">
+<meta name="app-build" content="06dc83347d">
 <title>Closing Argument</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">
@@ -177,6 +177,13 @@
           </span>
           <span class="ds-switch" aria-hidden="true"><span class="ds-switch__knob"></span></span>
         </button>
+        <button id="settings-music" class="ds-setting" type="button" role="switch" aria-checked="true">
+          <span class="ds-setting__text">
+            <span class="ds-setting__label">Ambient</span>
+            <span class="ds-setting__helper">The “Ana” track. Silence when unavailable.</span>
+          </span>
+          <span class="ds-switch" aria-hidden="true"><span class="ds-switch__knob"></span></span>
+        </button>
         <button id="settings-haptics" class="ds-setting" type="button" role="switch" aria-checked="true">
           <span class="ds-setting__text">
             <span class="ds-setting__label">Haptics</span>
@@ -193,7 +200,8 @@
         </label>
       </div>
       <p id="settings-haptics-hint" class="settings-hint" hidden></p>
-      <p class="ds-dialog__text">Sound and haptics are independent. The game is fully playable with both off.</p>
+      <p id="settings-music-status" class="settings-hint" aria-live="polite"></p>
+      <p class="ds-dialog__text">Ambient music: “Ana” provided by mobygratis. Sound and haptics are independent; the game is fully playable with all off.</p>
     </div>
     <footer class="ds-dialog__footer">
       <button id="settings-done" class="ds-button ds-button--secondary ds-button--block" type="button">Close</button>

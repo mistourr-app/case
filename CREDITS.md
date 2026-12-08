@@ -25,7 +25,19 @@ No third-party icon set is required at runtime.
 ## Audio
 
 Sound and haptics are generated at runtime by the Quiet Grid 0.4.1 feedback
-core. There are no audio assets, music track or external audio services.
+core. There is no procedural ambient bed.
+
+**Ambient music: “Ana” provided by mobygratis.**
+
+- File: `assets/audio/moby/ana.mp3` (2,760,701 B)
+- Source: <https://mobygratis.com/tracks/ana>
+- License: custom **non-commercial**, **revocable**; not CC0. No commercial use.
+- Modification: none; artist metadata stripped only.
+- Playback: `<audio loop>` through the shared AudioContext; runtime cache
+  `closing-argument-audio-v1`; **not precached**; silence if unavailable.
+- Visible credit: Settings → Ambient.
+- Removal plan: delete the file, remove the in-app credit, and clear the
+  `closing-argument-audio-v1` runtime cache. No procedural fallback remains.
 
 ## Privacy
 

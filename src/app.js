@@ -1,5 +1,12 @@
 import { createFeedback } from './styles/vendor/quiet-grid/quiet-grid-feedback.js';
 import { closingArgumentKit, CUE } from './audio/feedback-kit.js';
+import {
+  createAnaLoader,
+  TRACK_CACHE,
+  TRACK_FADE_IN,
+  TRACK_FADE_OUT,
+  TRACK_FALLBACK_MS,
+} from './audio/ana-track.js';
 import { loadSettings, saveSettings } from './storage/settings.js';
 import { clearCase, loadCase, saveCase } from './storage/save.js';
 import {
@@ -23,7 +30,7 @@ import {
 import { createBoard } from './ui/board.js';
 import { renderCaseFile } from './ui/case-file.js';
 
-const VERSION = 'v1.1.0 · Quiet Grid 0.4.1';
+const VERSION = 'v1.2.0 · Quiet Grid 0.4.1';
 
 const root = document.getElementById('app');
 const home = document.getElementById('home-screen');
@@ -78,10 +85,12 @@ const settingsDialog = document.getElementById('settings-dialog');
 const settingsClose = document.getElementById('settings-close');
 const settingsDone = document.getElementById('settings-done');
 const settingsSound = document.getElementById('settings-sound');
+const settingsMusic = document.getElementById('settings-music');
 const settingsHaptics = document.getElementById('settings-haptics');
 const settingsVolume = document.getElementById('settings-volume');
 const settingsVolumeValue = document.getElementById('settings-volume-value');
 const settingsHapticsHint = document.getElementById('settings-haptics-hint');
+const settingsMusicStatus = document.getElementById('settings-music-status');
 
 let state = null;
 let savedGame = null;
@@ -90,12 +99,25 @@ let lastFocus = null;
 let confirmCallback = null;
 let currentSettings = loadSettings();
 let hapticsState = { supported: true, reason: null };
+const anaLoader = createAnaLoader();
 
 const feedback = createFeedback({
   cueKit: closingArgumentKit,
   sound: currentSettings.sound,
+  music: currentSettings.music,
   haptics: currentSettings.haptics,
   volume: currentSettings.volume,
+  track: {
+    enabled: true,
+    fallbackAfterMs: TRACK_FALLBACK_MS,
+    url: new URL('./assets/audio/moby/ana.mp3', document.baseURI).href,
+    cacheName: TRACK_CACHE,
+    loop: true,
+    gain: 1,
+    fadeIn: TRACK_FADE_IN,
+    fadeOut: TRACK_FADE_OUT,
+    loader: anaLoader,
+  },
   storage: {
     load: () => loadSettings(),
     save: (next) => saveSettings(next),
@@ -175,13 +197,14 @@ function hapticsHint() {
 
 function syncSettings() {
   const next = feedback.getSettings();
-  const state = feedback.getState();
-  hapticsState = state.haptics;
+  const engineState = feedback.getState();
+  hapticsState = engineState.haptics;
 
   settingsSound.setAttribute('aria-checked', String(next.sound));
+  settingsMusic.setAttribute('aria-checked', String(next.music));
   settingsHaptics.setAttribute('aria-checked', String(next.haptics));
 
-  const supported = Boolean(state.haptics.supported);
+  const supported = Boolean(engineState.haptics.supported);
   settingsHaptics.disabled = !supported;
   settingsHaptics.setAttribute('aria-disabled', String(!supported));
   settingsHapticsHint.hidden = supported;
@@ -190,12 +213,59 @@ function syncSettings() {
   settingsVolume.value = String(next.volume);
   settingsVolumeValue.textContent = String(next.volume);
   settingsVolume.style.setProperty('--_fill', `${next.volume}%`);
+
+  let status;
+  const pausedBySheet =
+    settingsDialog.open ||
+    menuDialog.open ||
+    infoDialog.open ||
+    confirmDialog.open ||
+    resultDialog.open;
+  if (!next.sound || !next.music) {
+    status = 'Ambient off';
+  } else if (pausedBySheet) {
+    status = 'Ambient paused';
+  } else {
+    switch (engineState.track.status) {
+      case 'ready':
+        status = 'Ana ready';
+        break;
+      case 'loading':
+        status = 'Ana loading';
+        break;
+      case 'error':
+      case 'unavailable':
+        status = 'Ambient unavailable — silence';
+        break;
+      case 'off':
+        status = 'Ambient off';
+        break;
+      default:
+        status = 'Ambient idle';
+    }
+  }
+  settingsMusicStatus.textContent = status;
+}
+
+function updateAmbient() {
+  const playing = Boolean(
+    state &&
+      state.phase === PHASE.PLAYING &&
+      !game.hidden &&
+      !settingsDialog.open &&
+      !menuDialog.open &&
+      !infoDialog.open &&
+      !confirmDialog.open &&
+      !resultDialog.open,
+  );
+  feedback.setAmbient(playing);
 }
 
 function openSettings() {
   syncSettings();
   settingsDialog.showModal();
   settingsClose.focus({ preventScroll: true });
+  updateAmbient();
 }
 
 function renderGame({ focusIndex = null } = {}) {
@@ -257,6 +327,7 @@ function showHome() {
   state = null;
   boardMount.replaceChildren();
   showScreen('home');
+  updateAmbient();
   refreshHome();
   const target = homeContinue.hidden ? homeNew : homeContinue;
   target.focus({ preventScroll: true });
@@ -278,6 +349,7 @@ function startCase() {
     saveCase(state);
     playCue(CUE.start);
     renderGame();
+    updateAmbient();
   });
 }
 
@@ -293,6 +365,7 @@ function resumeCase() {
   boardMount.replaceChildren();
   setLog(MARK_HINT);
   renderGame();
+  updateAmbient();
   caseButton.focus({ preventScroll: true });
 }
 
@@ -407,6 +480,7 @@ function showResult() {
   resultAccused.textContent = result.accused;
   resultDialog.showModal();
   resultTitle.focus({ preventScroll: true });
+  updateAmbient();
 }
 
 function openInfo(title, html) {
@@ -414,6 +488,7 @@ function openInfo(title, html) {
   infoBody.innerHTML = html;
   infoDialog.showModal();
   infoClose.focus({ preventScroll: true });
+  updateAmbient();
 }
 
 function howToHtml() {
@@ -444,6 +519,7 @@ function openConfirm({ title, text, label, onConfirm }) {
   confirmCallback = onConfirm;
   confirmDialog.showModal();
   confirmCancel.focus({ preventScroll: true });
+  updateAmbient();
 }
 
 function requestNewCase() {
@@ -502,6 +578,7 @@ gameMenu.addEventListener('click', () => {
   lastFocus = gameMenu;
   menuDialog.showModal();
   menuClose.focus({ preventScroll: true });
+  updateAmbient();
 });
 caseButton.addEventListener('click', openCaseFile);
 
@@ -521,6 +598,7 @@ menuDone.addEventListener('click', () => closeDialog(menuDialog));
 menuDialog.addEventListener('click', (event) => {
   if (event.target === menuDialog) closeDialog(menuDialog);
 });
+menuDialog.addEventListener('close', updateAmbient);
 menuHow.addEventListener('click', () => {
   closeDialog(menuDialog);
   openInfo('How to play', howToHtml());
@@ -547,16 +625,24 @@ infoDone.addEventListener('click', () => closeDialog(infoDialog));
 infoDialog.addEventListener('click', (event) => {
   if (event.target === infoDialog) closeDialog(infoDialog);
 });
+infoDialog.addEventListener('close', updateAmbient);
 
 settingsClose.addEventListener('click', () => closeDialog(settingsDialog));
 settingsDone.addEventListener('click', () => closeDialog(settingsDialog));
 settingsDialog.addEventListener('click', (event) => {
   if (event.target === settingsDialog) closeDialog(settingsDialog);
 });
+settingsDialog.addEventListener('close', updateAmbient);
 settingsSound.addEventListener('click', () => {
   const next = !feedback.getSettings().sound;
   feedback.setEnabled('sound', next);
   if (next) feedback.play(CUE.open);
+  updateAmbient();
+});
+settingsMusic.addEventListener('click', () => {
+  const next = !feedback.getSettings().music;
+  feedback.setEnabled('music', next);
+  updateAmbient();
 });
 settingsHaptics.addEventListener('click', () => {
   const next = !feedback.getSettings().haptics;
@@ -575,6 +661,7 @@ confirmCancel.addEventListener('click', () => closeDialog(confirmDialog));
 confirmDialog.addEventListener('click', (event) => {
   if (event.target === confirmDialog) closeDialog(confirmDialog);
 });
+confirmDialog.addEventListener('close', updateAmbient);
 confirmOk.addEventListener('click', () => {
   const callback = confirmCallback;
   confirmCallback = null;
