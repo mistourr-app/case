@@ -5,8 +5,8 @@ culprit. Read the room, spend warrants, and name the person who did it.
 
 - Play: <https://mistourr-app.github.io/closing-argument/>
 - Version: 1.2.0
-- Build: 62ada0fd60
-- Design system: Quiet Grid 0.4.3
+- Build: 2aaa034064
+- Design system: Quiet Grid 0.4.4
 
 This repository contains the deploy artifact only. The source lives in the
 Studio monorepo. The game runs fully in the browser, works offline after the
