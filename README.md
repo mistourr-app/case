@@ -5,7 +5,7 @@ room, spend warrants, and name the person who did it.
 
 - Play: <https://mistourr-app.github.io/closing-argument/>
 - Version: 1.2.0
-- Build: e54d8cdd6d
+- Build: 7fdd9806d9
 - Design system: Quiet Grid 0.4.6
 
 This repository contains the deploy artifact only. The source lives in the

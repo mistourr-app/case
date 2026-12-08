@@ -3,6 +3,8 @@ import {
   evidenceCount,
   hasAllEvidence,
   isGuessMode,
+  isTestimonyClue,
+  leadSummary,
 } from '../engine/game.js';
 
 function element(tag, className, text) {
@@ -20,6 +22,7 @@ export function renderCaseFile(dialog, state, { onAccuse }) {
   const evidence = evidenceCount(state);
   const gateOpen = hasAllEvidence(state);
   const guess = isGuessMode(state);
+  const lead = leadSummary(state);
   body.replaceChildren();
 
   body.appendChild(element('h3', 'case__name', state.caseData.title));
@@ -32,6 +35,7 @@ export function renderCaseFile(dialog, state, { onAccuse }) {
       }`,
     ),
   );
+  body.appendChild(element('p', 'case__lead', lead.label));
 
   let introText;
   if (gateOpen) {
@@ -42,7 +46,7 @@ export function renderCaseFile(dialog, state, { onAccuse }) {
       'No warrants left and evidence is incomplete. Any accusation is now a guess. A wrong guess ends the case.';
   } else {
     introText =
-      'Accuse unlocks at 6/6 evidence. Each newly found clue restores 1 warrant.';
+      'Accuse unlocks at 6/6 evidence. Evidence and testimony restore 1 warrant; empty rooms spend 1.';
   }
   body.appendChild(
     element('p', `case__intro${guess ? ' is-guess' : ''}`, introText),
@@ -83,29 +87,51 @@ export function renderCaseFile(dialog, state, { onAccuse }) {
   }
   body.appendChild(suspects);
 
-  const clueHead = element(
-    'p',
-    'ds-section-label',
-    `Clues found · ${state.caseData.found.length}/${state.caseData.totalClues}`,
+  const sceneClue = state.cells.find((cell) => cell.type === 'scene')?.clue;
+  const foundEvidence = state.caseData.found.filter(
+    (clue) => !isTestimonyClue(clue),
   );
-  body.appendChild(clueHead);
+  const foundTestimony = state.caseData.found.filter(isTestimonyClue);
 
-  const list = element('ul', 'case__clues');
-  for (const clue of state.caseData.found) {
-    const item = element(
-      'li',
-      clue.kind === 'flavor' ? 'is-flavor' : '',
-      clue.text,
+  body.appendChild(
+    element(
+      'p',
+      'ds-section-label',
+      `Evidence · ${foundEvidence.length}/${EVIDENCE_TARGET}`,
+    ),
+  );
+  const evidenceList = element('ul', 'case__clues');
+  for (const clue of foundEvidence) {
+    const isScene =
+      sceneClue && clue.kind === sceneClue.kind && clue.text === sceneClue.text;
+    evidenceList.appendChild(
+      element('li', isScene ? 'is-scene' : '', clue.text),
     );
-    list.appendChild(item);
   }
-  body.appendChild(list);
+  body.appendChild(evidenceList);
+
+  body.appendChild(
+    element('p', 'ds-section-label', `Testimony · ${foundTestimony.length}`),
+  );
+  if (foundTestimony.length === 0) {
+    body.appendChild(
+      element('p', 'case__empty', 'No testimony yet. Search outside the Lead or on a decoy.'),
+    );
+  } else {
+    const testimonyList = element('ul', 'case__clues case__testimony');
+    for (const clue of foundTestimony) {
+      testimonyList.appendChild(
+        element('li', '', `“${clue.text}” — a witness`),
+      );
+    }
+    body.appendChild(testimonyList);
+  }
 
   body.appendChild(
     element(
       'p',
       'case__footnote',
-      `Every newly found clue restores 1 warrant. You start with ${START_WARRANTS}. Accuse unlocks at 6/6 evidence. Marks: tap once, tap again to search; hold or right-click to clear.`,
+      `A Lead shows three rooms; one holds the next evidence. Testimony rules out one wrong room. You start with ${START_WARRANTS} warrants. Evidence and testimony restore 1; empty rooms spend 1. Marks: tap once, tap again to search; hold or right-click to clear.`,
     ),
   );
 }

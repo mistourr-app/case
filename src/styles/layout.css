@@ -65,12 +65,16 @@
 .game__board {
   display: flex;
   flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
   min-height: 0;
 }
 
 .game__board .ds-grid {
-  flex: 1 1 auto;
-  height: 100%;
+  flex: 0 1 auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--ds-grid-aspect, 10 / 12);
 }
 
 .game__actions {

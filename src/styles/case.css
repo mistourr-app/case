@@ -15,6 +15,23 @@
   line-height: var(--ds-font-line-heading);
 }
 
+.case__lead {
+  margin: var(--ds-space-2) 0 0;
+  color: var(--ds-accent-primary);
+  font-family: var(--ds-font-family-mono);
+  font-size: var(--ds-font-size-sm);
+  font-weight: var(--ds-font-weight-medium);
+  line-height: var(--ds-font-line-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.case__empty {
+  margin: var(--ds-space-1) 0 0;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-font-size-sm);
+  line-height: var(--ds-font-line-text);
+}
+
 .case__intro {
   margin: var(--ds-space-3) 0 0;
   color: var(--ds-text-muted);
@@ -100,6 +117,21 @@
 
 .case__clues li.is-flavor {
   color: var(--ds-text-muted);
+}
+
+.case__clues li.is-scene {
+  color: var(--ds-text-primary);
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.case__clues li.is-scene::before {
+  content: "●";
+}
+
+.case__testimony li {
+  font-family: var(--ds-font-family-document);
+  font-size: var(--ds-font-size-md);
+  font-style: italic;
 }
 
 .case__footnote {

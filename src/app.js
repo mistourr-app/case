@@ -13,9 +13,8 @@ import {
   COLUMNS,
   EVIDENCE_TARGET,
   MARK_HINT,
-  MAX_ROWS,
-  MIN_ROWS,
   PHASE,
+  ROWS,
 } from './engine/constants.js';
 import {
   accuse,
@@ -24,6 +23,7 @@ import {
   evidenceCount,
   hasAllEvidence,
   isGuessMode,
+  leadSummary,
   markCell,
   searchCell,
 } from './engine/game.js';
@@ -101,6 +101,7 @@ let prefs = loadSettings();
 let currentSettings = { ...prefs };
 let hapticsState = { supported: true, reason: null };
 let pauseOpener = null;
+let pauseSuppressedUntil = 0;
 let settingsOpener = null;
 let infoOpener = null;
 let confirmOpener = null;
@@ -151,6 +152,18 @@ const board = createBoard({
 function setLog(message) {
   lastMessage = message;
   gameLog.textContent = message;
+}
+
+function leadHint() {
+  const lead = leadSummary(state);
+  return lead.count
+    ? `${lead.label}. Search a highlighted room.`
+    : MARK_HINT;
+}
+
+function leadSuffix() {
+  const lead = leadSummary(state);
+  return lead.count ? ` · ${lead.label}` : '';
 }
 
 function playCue(cue) {
@@ -343,17 +356,6 @@ function renderGame({ focusIndex = null } = {}) {
   board.render(state, { focusIndex });
 }
 
-function measureRows() {
-  const rect = boardMount.parentElement.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return 16;
-  const border = 2;
-  const gap = 1;
-  const cell = (rect.width - border - gap * (COLUMNS - 1)) / COLUMNS;
-  if (cell <= 0) return 16;
-  const rows = Math.round((rect.height - border - gap) / (cell + gap));
-  return Math.max(MIN_ROWS, Math.min(MAX_ROWS, rows));
-}
-
 function showScreen(name) {
   const onGame = name === 'game';
   home.hidden = onGame;
@@ -402,11 +404,11 @@ function startCase() {
   const launch = () => {
     if (launched) return;
     launched = true;
-    const rows = measureRows();
-    state = createCase({ cols: COLUMNS, rows });
+    state = createCase({ cols: COLUMNS, rows: ROWS });
     saveCase(state);
     playCue(CUE.start);
     renderGame();
+    setLog(leadHint());
     updateAmbient();
   };
   requestAnimationFrame(launch);
@@ -424,7 +426,7 @@ function resumeCase() {
   state = saved;
   showScreen('game');
   boardMount.replaceChildren();
-  setLog(MARK_HINT);
+  setLog(leadHint());
   renderGame();
   updateAmbient();
   caseButton.focus({ preventScroll: true });
@@ -459,6 +461,8 @@ function closePause() {
 
 function resumeGame() {
   const opener = pauseOpener;
+  // Do not immediately auto-pause again if the page briefly reports hidden.
+  pauseSuppressedUntil = Date.now() + 600;
   closePause();
   if (opener) restoreFocus(opener);
   updateAmbient();
@@ -524,17 +528,21 @@ function handleBoardActivate(index, action) {
     return;
   }
   if (event.type === 'clue') {
-    playCue(event.clue.kind === 'flavor' ? CUE.flavor : CUE.clue);
+    playCue(event.testimony ? CUE.flavor : CUE.clue);
     if (event.allEvidence) {
       setLog('All six evidence pieces found. Open the Case File and accuse.');
-    } else if (event.clue.kind === 'flavor') {
-      setLog(`Flavor clue · +1 warrant · Evidence ${event.evidence}/6.`);
+    } else if (event.testimony) {
+      setLog(
+        event.leadRemoved
+          ? `Testimony · one room ruled out${leadSuffix()}.`
+          : `Testimony recorded${leadSuffix()}.`,
+      );
     } else {
-      setLog(`Evidence ${event.evidence}/6 · +1 warrant.`);
+      setLog(`Evidence ${event.evidence}/6 · +1 warrant${leadSuffix()}.`);
     }
   } else if (event.type === 'empty') {
     playCue(CUE.open);
-    setLog(`Empty room · ${event.number} ${event.noun} nearby.`);
+    setLog(`Empty room · ${event.number} ${event.noun} nearby${leadSuffix()}.`);
   }
 
   persist();
@@ -603,12 +611,14 @@ function openInfo(title, html) {
 
 function howToHtml() {
   return [
+    '<h3>Follow the Lead</h3>',
+    '<p>Three rooms are marked as the current <strong>Lead</strong>. One hides the next evidence. Search a highlighted room to find it.</p>',
     '<h3>Read the room</h3>',
-    '<p>Tap a hidden room once to mark it. Tap a marked room to search it. Hold a mark, right-click, or press Delete to clear it.</p>',
-    '<h3>Warrants</h3>',
-    '<p>Each search costs <strong>1 warrant</strong>. Every clue found restores 1. A number in an open room counts clues in its eight neighbouring rooms.</p>',
+    '<p>Tap a hidden room once to mark it. Tap a marked room to search it. Hold a mark, right-click, or press Delete to clear it. A number in an open room counts clues in its eight neighbouring rooms.</p>',
+    '<h3>Testimony</h3>',
+    '<p>A witness statement rules out one wrong room in the Lead. Testimony restores 1 warrant. Empty rooms spend 1 warrant.</p>',
     '<h3>Accuse</h3>',
-    '<p>Open the Case File to read the evidence and name a suspect. Accusations unlock at <strong>6/6 evidence</strong>. If warrants reach 0 first, accusations become guesses. A wrong accusation ends the case.</p>',
+    '<p>Open the Case File to read the evidence, testimony and the current Lead. Accusations unlock at <strong>6/6 evidence</strong>. If warrants reach 0 first, accusations become guesses. A wrong accusation ends the case.</p>',
     '<h3>Saved cases</h3>',
     '<p>Your current case is saved on this device after every mark and search. Leave to Home and press <strong>Play</strong> to resume it.</p>',
   ].join('');
@@ -789,6 +799,7 @@ window.addEventListener('pagehide', () => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   if (state?.phase !== PHASE.PLAYING) return;
+  if (Date.now() < pauseSuppressedUntil) return;
   saveCase(state);
   const sheetOpen =
     caseDialog.open ||
@@ -820,6 +831,9 @@ if (new URLSearchParams(location.search).has('debug')) {
     openHowTo: () => openInfo('How to play', howToHtml()),
     setTheme: (theme) => setPref({ theme }),
     getPrefs: () => ({ ...prefs }),
+    getLead: () => leadSummary(state),
+    search: (index) => handleBoardActivate(index, 'search'),
+    render: () => renderGame(),
     fillEvidence() {
       if (!state) return;
       for (const cell of state.cells) {

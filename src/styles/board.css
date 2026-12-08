@@ -17,6 +17,19 @@
   height: 7px;
 }
 
+/* Lead: a quiet search sector. Soft accent tint plus a dashed hairline, so
+   hidden rooms stay legible in both themes. */
+.game__board .ds-cell.is-hidden.is-lead {
+  background: var(--ds-accent-soft);
+  box-shadow: inset 0 0 0 var(--ds-stroke-strong) var(--ds-accent-primary);
+  outline: var(--ds-stroke-hair) dashed var(--ds-accent-primary);
+  outline-offset: calc(var(--ds-stroke-hair) * -4);
+}
+
+.game__board .ds-cell.is-hidden.is-lead.is-marked {
+  box-shadow: inset 0 0 0 var(--ds-stroke-strong) var(--ds-accent-primary);
+}
+
 .game__board .ds-cell.is-revealed {
   cursor: default;
 }
@@ -44,6 +57,10 @@
 
   .game__board .ds-cell.is-hidden.is-marked:hover {
     box-shadow: inset 0 0 0 1px var(--ds-accent-primary);
+  }
+
+  .game__board .ds-cell.is-hidden.is-lead:hover {
+    box-shadow: inset 0 0 0 var(--ds-stroke-strong) var(--ds-accent-primary);
   }
 }
 

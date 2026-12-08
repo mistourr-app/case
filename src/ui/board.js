@@ -17,10 +17,12 @@ export function createBoard({ mount, onActivate, onClearMark }) {
     const cell = state.cells[index];
     const row = Math.floor(index / state.cols) + 1;
     const col = (index % state.cols) + 1;
+    const inLead = Boolean(state.caseData?.lead?.candidates?.includes(index));
     let label = `Row ${row}, column ${col}`;
 
     if (!cell.revealed) {
       label += ', hidden room';
+      if (inLead) label += ', lead candidate';
       if (cell.marked) label += ', marked';
       return label;
     }
@@ -47,6 +49,9 @@ export function createBoard({ mount, onActivate, onClearMark }) {
 
     if (!cell.revealed) {
       button.classList.add('is-hidden');
+      if (state.caseData?.lead?.candidates?.includes(index)) {
+        button.classList.add('is-lead');
+      }
       if (cell.marked) button.classList.add('is-marked');
       return button;
     }
@@ -69,6 +74,7 @@ export function createBoard({ mount, onActivate, onClearMark }) {
     state = next;
     mount.style.setProperty('--ds-grid-cols', String(state.cols));
     mount.style.setProperty('--ds-grid-rows', String(state.rows));
+    mount.style.setProperty('--ds-grid-aspect', `${state.cols} / ${state.rows}`);
 
     const fragment = document.createDocumentFragment();
     for (let index = 0; index < state.cells.length; index += 1) {

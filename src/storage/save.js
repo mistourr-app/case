@@ -1,5 +1,8 @@
+import { migrateCase } from '../engine/game.js';
+
 const SAVE_KEY = 'closing-argument.save.v1';
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;
+const ACCEPTED_VERSIONS = new Set([1, 2]);
 
 function storageOrNull(storage) {
   if (storage) return storage;
@@ -28,7 +31,20 @@ function validCell(cell) {
   return true;
 }
 
-function validCaseData(caseData) {
+function validLead(lead, cellCount) {
+  if (lead === null || lead === undefined) return true;
+  if (!isObject(lead)) return false;
+  if (!Array.isArray(lead.candidates) || lead.candidates.length === 0) {
+    return false;
+  }
+  if (!Number.isInteger(lead.target)) return false;
+  if (!lead.candidates.includes(lead.target)) return false;
+  return lead.candidates.every(
+    (index) => Number.isInteger(index) && index >= 0 && index < cellCount,
+  );
+}
+
+function validCaseData(caseData, cellCount) {
   if (!isObject(caseData)) return false;
   if (typeof caseData.title !== 'string' || !caseData.title) return false;
   if (!Array.isArray(caseData.suspects) || caseData.suspects.length !== 5) {
@@ -47,6 +63,7 @@ function validCaseData(caseData) {
   if (!caseData.found.every((clue) => isObject(clue) && typeof clue.text === 'string')) {
     return false;
   }
+  if (!validLead(caseData.lead, cellCount)) return false;
   return Number.isInteger(caseData.totalClues) && caseData.totalClues > 0;
 }
 
@@ -64,7 +81,7 @@ function validState(state) {
   }
   if (!state.cells.every(validCell)) return false;
   if (!Number.isInteger(state.warrants) || state.warrants < 0) return false;
-  return validCaseData(state.caseData);
+  return validCaseData(state.caseData, state.cells.length);
 }
 
 export function saveCase(state, storage) {
@@ -93,9 +110,9 @@ export function loadCase(storage) {
     const text = store.getItem(SAVE_KEY);
     if (!text) return null;
     const payload = JSON.parse(text);
-    if (!isObject(payload) || payload.v !== SAVE_VERSION) return null;
+    if (!isObject(payload) || !ACCEPTED_VERSIONS.has(payload.v)) return null;
     if (!validState(payload.state)) return null;
-    return payload.state;
+    return migrateCase(payload.state);
   } catch {
     return null;
   }
