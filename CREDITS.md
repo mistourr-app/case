@@ -24,7 +24,8 @@ No third-party icon set is required at runtime.
 
 ## Audio
 
-None. Closing Argument does not load or play audio, and has no ambient track.
+Sound and haptics are generated at runtime by the Quiet Grid 0.4.1 feedback
+core. There are no audio assets, music track or external audio services.
 
 ## Privacy
 

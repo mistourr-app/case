@@ -1,0 +1,53 @@
+const SETTINGS_KEY = 'closing-argument.settings.v1';
+
+export const DEFAULT_SETTINGS = Object.freeze({
+  sound: true,
+  haptics: true,
+  volume: 100,
+});
+
+function storageOrNull(storage) {
+  if (storage) return storage;
+  try {
+    return globalThis.localStorage || null;
+  } catch {
+    return null;
+  }
+}
+
+export function normalizeSettings(input = {}) {
+  const source = input && typeof input === 'object' ? input : {};
+  const volume = Number(source.volume);
+  return {
+    sound: typeof source.sound === 'boolean' ? source.sound : DEFAULT_SETTINGS.sound,
+    haptics:
+      typeof source.haptics === 'boolean' ? source.haptics : DEFAULT_SETTINGS.haptics,
+    volume: Number.isFinite(volume)
+      ? Math.max(0, Math.min(100, Math.round(volume)))
+      : DEFAULT_SETTINGS.volume,
+  };
+}
+
+export function loadSettings(storage) {
+  const store = storageOrNull(storage);
+  if (!store) return { ...DEFAULT_SETTINGS };
+  try {
+    const text = store.getItem(SETTINGS_KEY);
+    if (!text) return { ...DEFAULT_SETTINGS };
+    return normalizeSettings(JSON.parse(text));
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+export function saveSettings(settings, storage) {
+  const store = storageOrNull(storage);
+  if (!store) return;
+  try {
+    store.setItem(SETTINGS_KEY, JSON.stringify(normalizeSettings(settings)));
+  } catch {
+    // Private mode or quota: settings stay in memory for this session.
+  }
+}
+
+export { SETTINGS_KEY };

@@ -15,6 +15,36 @@
   gap: 2px var(--ds-space-2);
 }
 
+.ds-home__label.home-continue__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: visible;
+  white-space: normal;
+}
+
+.home-continue__meta {
+  overflow: hidden;
+  color: var(--ds-text-muted);
+  font-family: var(--ds-font-family-mono);
+  font-size: var(--ds-font-size-xs);
+  font-weight: var(--ds-font-weight-regular);
+  line-height: var(--ds-font-line-heading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-hint {
+  margin: var(--ds-space-2) 0 0;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-font-size-sm);
+  line-height: var(--ds-font-line-text);
+}
+
+.settings-hint[hidden] {
+  display: none;
+}
+
 .game {
   display: flex;
   flex-direction: column;

@@ -1,3 +1,7 @@
+import { createFeedback } from './styles/vendor/quiet-grid/quiet-grid-feedback.js';
+import { closingArgumentKit, CUE } from './audio/feedback-kit.js';
+import { loadSettings, saveSettings } from './storage/settings.js';
+import { clearCase, loadCase, saveCase } from './storage/save.js';
 import {
   COLUMNS,
   EVIDENCE_TARGET,
@@ -19,13 +23,17 @@ import {
 import { createBoard } from './ui/board.js';
 import { renderCaseFile } from './ui/case-file.js';
 
-const VERSION = 'v1.0.0 · Quiet Grid 0.4.1';
+const VERSION = 'v1.1.0 · Quiet Grid 0.4.1';
 
+const root = document.getElementById('app');
 const home = document.getElementById('home-screen');
 const game = document.getElementById('game-screen');
+const homeContinue = document.getElementById('home-continue');
+const homeContinueMeta = document.getElementById('home-continue-meta');
 const homeNew = document.getElementById('home-new');
 const homeHow = document.getElementById('home-how');
 const homeCredits = document.getElementById('home-credits');
+const homeSettings = document.getElementById('home-settings');
 const homeVersion = document.getElementById('home-version');
 const caseTitle = document.getElementById('case-title');
 const caseMeta = document.getElementById('case-meta');
@@ -41,6 +49,7 @@ const menuDialog = document.getElementById('menu-dialog');
 const menuClose = document.getElementById('menu-close');
 const menuDone = document.getElementById('menu-done');
 const menuHow = document.getElementById('menu-how');
+const menuSettings = document.getElementById('menu-settings');
 const menuNew = document.getElementById('menu-new');
 const menuHome = document.getElementById('menu-home');
 const menuCredits = document.getElementById('menu-credits');
@@ -65,10 +74,44 @@ const resultAccused = document.getElementById('result-accused');
 const resultHome = document.getElementById('result-home');
 const resultNew = document.getElementById('result-new');
 
+const settingsDialog = document.getElementById('settings-dialog');
+const settingsClose = document.getElementById('settings-close');
+const settingsDone = document.getElementById('settings-done');
+const settingsSound = document.getElementById('settings-sound');
+const settingsHaptics = document.getElementById('settings-haptics');
+const settingsVolume = document.getElementById('settings-volume');
+const settingsVolumeValue = document.getElementById('settings-volume-value');
+const settingsHapticsHint = document.getElementById('settings-haptics-hint');
+
 let state = null;
+let savedGame = null;
 let lastMessage = MARK_HINT;
 let lastFocus = null;
 let confirmCallback = null;
+let currentSettings = loadSettings();
+let hapticsState = { supported: true, reason: null };
+
+const feedback = createFeedback({
+  cueKit: closingArgumentKit,
+  sound: currentSettings.sound,
+  haptics: currentSettings.haptics,
+  volume: currentSettings.volume,
+  storage: {
+    load: () => loadSettings(),
+    save: (next) => saveSettings(next),
+  },
+  onStatus: (status) => {
+    currentSettings = status.settings;
+    hapticsState = status.haptics;
+    syncSettings();
+  },
+  onChange: (next) => {
+    currentSettings = next;
+    syncSettings();
+  },
+});
+currentSettings = feedback.getSettings();
+hapticsState = feedback.getState().haptics;
 
 const board = createBoard({
   mount: boardMount,
@@ -79,6 +122,80 @@ const board = createBoard({
 function setLog(message) {
   lastMessage = message;
   gameLog.textContent = message;
+}
+
+function playCue(cue) {
+  feedback.play(cue);
+  feedback.vibrate(cue);
+}
+
+function persist() {
+  if (state?.phase === PHASE.PLAYING) saveCase(state);
+}
+
+function renumberHome() {
+  let index = 1;
+  for (const row of home.querySelectorAll('.ds-home__row')) {
+    if (row.hidden) continue;
+    const badge = row.querySelector('[data-home-index]');
+    if (badge) badge.textContent = String(index).padStart(2, '0');
+    index += 1;
+  }
+}
+
+function refreshHome() {
+  savedGame = loadCase();
+  homeContinue.hidden = !savedGame;
+  if (savedGame) {
+    const evidence = evidenceCount(savedGame);
+    homeContinueMeta.textContent = `${savedGame.caseData.title} · ${savedGame.warrants} warrants · ${evidence}/${EVIDENCE_TARGET}`;
+    homeContinue.setAttribute(
+      'aria-label',
+      `Continue ${savedGame.caseData.title}, ${savedGame.warrants} warrants, ${evidence} of ${EVIDENCE_TARGET} evidence`,
+    );
+  } else {
+    homeContinueMeta.textContent = '';
+    homeContinue.removeAttribute('aria-label');
+  }
+  renumberHome();
+}
+
+function hapticsHint() {
+  switch (hapticsState.reason) {
+    case 'ios':
+      return 'Haptics are not available on iPhone or iPad in this browser.';
+    case 'android-firefox':
+      return 'Use Chrome for haptics on Android.';
+    case 'no-api':
+      return 'This browser does not support haptics.';
+    default:
+      return 'Haptics are not available in this browser.';
+  }
+}
+
+function syncSettings() {
+  const next = feedback.getSettings();
+  const state = feedback.getState();
+  hapticsState = state.haptics;
+
+  settingsSound.setAttribute('aria-checked', String(next.sound));
+  settingsHaptics.setAttribute('aria-checked', String(next.haptics));
+
+  const supported = Boolean(state.haptics.supported);
+  settingsHaptics.disabled = !supported;
+  settingsHaptics.setAttribute('aria-disabled', String(!supported));
+  settingsHapticsHint.hidden = supported;
+  settingsHapticsHint.textContent = supported ? '' : hapticsHint();
+
+  settingsVolume.value = String(next.volume);
+  settingsVolumeValue.textContent = String(next.volume);
+  settingsVolume.style.setProperty('--_fill', `${next.volume}%`);
+}
+
+function openSettings() {
+  syncSettings();
+  settingsDialog.showModal();
+  settingsClose.focus({ preventScroll: true });
 }
 
 function renderGame({ focusIndex = null } = {}) {
@@ -127,6 +244,7 @@ function closeAllDialogs() {
     menuDialog,
     infoDialog,
     confirmDialog,
+    settingsDialog,
     resultDialog,
   ]) {
     closeDialog(dialog);
@@ -134,14 +252,18 @@ function closeAllDialogs() {
 }
 
 function showHome() {
+  if (state?.phase === PHASE.PLAYING) saveCase(state);
   closeAllDialogs();
   state = null;
   boardMount.replaceChildren();
   showScreen('home');
-  homeNew.focus({ preventScroll: true });
+  refreshHome();
+  const target = homeContinue.hidden ? homeNew : homeContinue;
+  target.focus({ preventScroll: true });
 }
 
 function startCase() {
+  clearCase();
   closeAllDialogs();
   showScreen('game');
   boardMount.replaceChildren();
@@ -153,8 +275,25 @@ function startCase() {
   requestAnimationFrame(() => {
     const rows = measureRows();
     state = createCase({ cols: COLUMNS, rows });
+    saveCase(state);
+    playCue(CUE.start);
     renderGame();
   });
+}
+
+function resumeCase() {
+  const saved = loadCase();
+  if (!saved) {
+    refreshHome();
+    return;
+  }
+  closeAllDialogs();
+  state = saved;
+  showScreen('game');
+  boardMount.replaceChildren();
+  setLog(MARK_HINT);
+  renderGame();
+  caseButton.focus({ preventScroll: true });
 }
 
 function appendWarrantWarning() {
@@ -167,12 +306,20 @@ function handleBoardActivate(index, action) {
   if (!state || state.phase !== PHASE.PLAYING) return;
 
   if (action === 'mark') {
-    if (markCell(state, index)) renderGame({ focusIndex: index });
+    if (markCell(state, index)) {
+      playCue(CUE.mark);
+      persist();
+      renderGame({ focusIndex: index });
+    }
     return;
   }
 
   if (action === 'clear') {
-    if (clearMark(state, index)) renderGame({ focusIndex: index });
+    if (clearMark(state, index)) {
+      playCue(CUE.clear);
+      persist();
+      renderGame({ focusIndex: index });
+    }
     return;
   }
 
@@ -185,6 +332,7 @@ function handleBoardActivate(index, action) {
 
   const event = searchCell(state, index);
   if (event.type === 'no-warrants') {
+    playCue(CUE.locked);
     setLog('No warrants. Accuse from the Case File.');
     renderGame({ focusIndex: index });
     return;
@@ -194,6 +342,7 @@ function handleBoardActivate(index, action) {
     return;
   }
   if (event.type === 'clue') {
+    playCue(event.clue.kind === 'flavor' ? CUE.flavor : CUE.clue);
     if (event.allEvidence) {
       setLog('All six evidence pieces found. Open the Case File and accuse.');
     } else if (event.clue.kind === 'flavor') {
@@ -202,29 +351,39 @@ function handleBoardActivate(index, action) {
       setLog(`Evidence ${event.evidence}/6 · +1 warrant.`);
     }
   } else if (event.type === 'empty') {
+    playCue(CUE.open);
     setLog(`Empty room · ${event.number} ${event.noun} nearby.`);
   }
 
+  persist();
   appendWarrantWarning();
   renderGame({ focusIndex: index });
 }
 
 function handleClearMark(index) {
   if (!state || state.phase !== PHASE.PLAYING) return;
-  if (clearMark(state, index)) renderGame({ focusIndex: index });
+  if (clearMark(state, index)) {
+    playCue(CUE.clear);
+    persist();
+    renderGame({ focusIndex: index });
+  }
 }
 
 function openCaseFile() {
   if (!state || state.phase !== PHASE.PLAYING) return;
   lastFocus = document.activeElement;
+  playCue(CUE.caseOpen);
   renderCaseFile(caseDialog, state, {
     onAccuse: (name) => {
       const event = accuse(state, name);
       if (event.type === 'locked') {
+        playCue(CUE.locked);
         setLog(`Accuse locked · ${event.needed} more evidence.`);
         return;
       }
       if (event.type === 'win' || event.type === 'lose') {
+        clearCase();
+        playCue(event.type === 'win' ? CUE.win : CUE.lose);
         closeDialog(caseDialog);
         renderGame();
         showResult();
@@ -237,6 +396,7 @@ function openCaseFile() {
 
 function showResult() {
   if (!state?.result) return;
+  clearCase();
   const result = state.result;
   resultKicker.textContent =
     result.kind === 'win' ? 'Case closed' : 'Case unsolved';
@@ -264,6 +424,8 @@ function howToHtml() {
     '<p>Each search costs <strong>1 warrant</strong>. Every clue found restores 1. A number in an open room counts clues in its eight neighbouring rooms.</p>',
     '<h3>Accuse</h3>',
     '<p>Open the Case File to read the evidence and name a suspect. Accusations unlock at <strong>6/6 evidence</strong>. If warrants reach 0 first, accusations become guesses. A wrong accusation ends the case.</p>',
+    '<h3>Saved cases</h3>',
+    '<p>Your current case is saved on this device after every mark and search. Leave to Home and press <strong>Continue</strong> to resume it.</p>',
   ].join('');
 }
 
@@ -304,19 +466,37 @@ function requestHome() {
   }
   openConfirm({
     title: 'Leave this case?',
-    text: 'The current case will be lost.',
+    text: 'Your current case is saved. You can continue it from Home.',
     label: 'Leave',
     onConfirm: showHome,
   });
 }
 
+function handleHomeNew() {
+  if (!loadCase()) {
+    startCase();
+    return;
+  }
+  openConfirm({
+    title: 'Start a new case?',
+    text: 'The saved case will be lost.',
+    label: 'New case',
+    onConfirm: startCase,
+  });
+}
+
 homeVersion.textContent = VERSION;
 
-homeNew.addEventListener('click', startCase);
+root.addEventListener('pointerdown', () => feedback.unlock(), { passive: true });
+root.addEventListener('keydown', () => feedback.unlock());
+
+homeContinue.addEventListener('click', resumeCase);
+homeNew.addEventListener('click', handleHomeNew);
 homeHow.addEventListener('click', () => openInfo('How to play', howToHtml()));
 homeCredits.addEventListener('click', () =>
   openInfo('Credits', creditsHtml()),
 );
+homeSettings.addEventListener('click', openSettings);
 
 gameMenu.addEventListener('click', () => {
   lastFocus = gameMenu;
@@ -345,6 +525,10 @@ menuHow.addEventListener('click', () => {
   closeDialog(menuDialog);
   openInfo('How to play', howToHtml());
 });
+menuSettings.addEventListener('click', () => {
+  closeDialog(menuDialog);
+  openSettings();
+});
 menuCredits.addEventListener('click', () => {
   closeDialog(menuDialog);
   openInfo('Credits', creditsHtml());
@@ -362,6 +546,28 @@ infoClose.addEventListener('click', () => closeDialog(infoDialog));
 infoDone.addEventListener('click', () => closeDialog(infoDialog));
 infoDialog.addEventListener('click', (event) => {
   if (event.target === infoDialog) closeDialog(infoDialog);
+});
+
+settingsClose.addEventListener('click', () => closeDialog(settingsDialog));
+settingsDone.addEventListener('click', () => closeDialog(settingsDialog));
+settingsDialog.addEventListener('click', (event) => {
+  if (event.target === settingsDialog) closeDialog(settingsDialog);
+});
+settingsSound.addEventListener('click', () => {
+  const next = !feedback.getSettings().sound;
+  feedback.setEnabled('sound', next);
+  if (next) feedback.play(CUE.open);
+});
+settingsHaptics.addEventListener('click', () => {
+  const next = !feedback.getSettings().haptics;
+  feedback.setEnabled('haptics', next);
+  if (next) feedback.vibrate('press');
+});
+settingsVolume.addEventListener('input', () => {
+  const volume = Number(settingsVolume.value);
+  feedback.setVolume(volume);
+  settingsVolumeValue.textContent = String(volume);
+  settingsVolume.style.setProperty('--_fill', `${volume}%`);
 });
 
 confirmClose.addEventListener('click', () => closeDialog(confirmDialog));
@@ -392,9 +598,21 @@ window.addEventListener('resize', () => {
   if (state) renderGame();
 });
 
+window.addEventListener('pagehide', () => {
+  if (state?.phase === PHASE.PLAYING) saveCase(state);
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state?.phase === PHASE.PLAYING) saveCase(state);
+});
+
+refreshHome();
+syncSettings();
+
 if (new URLSearchParams(location.search).has('debug')) {
   window.__CA__ = {
     getState: () => state,
+    getSettings: () => feedback.getSettings(),
+    getFeedbackState: () => feedback.getState(),
     startCase,
     showHome,
     openCaseFile,
