@@ -532,9 +532,14 @@ function handleBoardActivate(index, action) {
     if (event.allEvidence) {
       setLog('All six evidence pieces found. Open the Case File and accuse.');
     } else if (event.testimony) {
+      const ruledOut = Array.isArray(event.leadRemoved)
+        ? event.leadRemoved.length
+        : 0;
       setLog(
-        event.leadRemoved
-          ? `Testimony · one room ruled out${leadSuffix()}.`
+        ruledOut > 0
+          ? `Testimony · ${ruledOut} ${
+              ruledOut === 1 ? 'room' : 'rooms'
+            } ruled out${leadSuffix()}.`
           : `Testimony recorded${leadSuffix()}.`,
       );
     } else {
@@ -612,11 +617,11 @@ function openInfo(title, html) {
 function howToHtml() {
   return [
     '<h3>Follow the Lead</h3>',
-    '<p>Three rooms are marked as the current <strong>Lead</strong>. One hides the next evidence. Search a highlighted room to find it.</p>',
+    '<p>A <strong>3×3 sector</strong> is marked as the current Lead. One room inside hides the next evidence. Search highlighted rooms to find it.</p>',
     '<h3>Read the room</h3>',
     '<p>Tap a hidden room once to mark it. Tap a marked room to search it. Hold a mark, right-click, or press Delete to clear it. A number in an open room counts clues in its eight neighbouring rooms.</p>',
     '<h3>Testimony</h3>',
-    '<p>A witness statement rules out one wrong room in the Lead. Testimony restores 1 warrant. Empty rooms spend 1 warrant.</p>',
+    '<p>A witness statement rules out its row inside the sector — 9 rooms, then 6, then 3. Testimony restores 1 warrant. Empty rooms spend 1 warrant.</p>',
     '<h3>Accuse</h3>',
     '<p>Open the Case File to read the evidence, testimony and the current Lead. Accusations unlock at <strong>6/6 evidence</strong>. If warrants reach 0 first, accusations become guesses. A wrong accusation ends the case.</p>',
     '<h3>Saved cases</h3>',

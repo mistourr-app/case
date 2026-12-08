@@ -115,7 +115,7 @@ export function renderCaseFile(dialog, state, { onAccuse }) {
   );
   if (foundTestimony.length === 0) {
     body.appendChild(
-      element('p', 'case__empty', 'No testimony yet. Search outside the Lead or on a decoy.'),
+      element('p', 'case__empty', 'No testimony yet. Search the sector for a witness room.'),
     );
   } else {
     const testimonyList = element('ul', 'case__clues case__testimony');
@@ -131,7 +131,7 @@ export function renderCaseFile(dialog, state, { onAccuse }) {
     element(
       'p',
       'case__footnote',
-      `A Lead shows three rooms; one holds the next evidence. Testimony rules out one wrong room. You start with ${START_WARRANTS} warrants. Evidence and testimony restore 1; empty rooms spend 1. Marks: tap once, tap again to search; hold or right-click to clear.`,
+      `A Lead is a 3×3 sector; one room holds the next evidence. Testimony rules out its row: 9 rooms, then 6, then 3. You start with ${START_WARRANTS} warrants. Evidence and testimony restore 1; empty rooms spend 1. Marks: tap once, tap again to search; hold or right-click to clear.`,
     ),
   );
 }

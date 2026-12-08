@@ -7,8 +7,7 @@ import {
 import { CASE_TEMPLATES, EXTRA_FLAVOR } from './cases.js';
 import { randomInt } from './rng.js';
 
-const LEAD_CANDIDATES = 3;
-const LEAD_RADIUS = 2;
+const SECTOR_SIZE = 3;
 
 function blankCell() {
   return {
@@ -93,10 +92,60 @@ export function leadSummary(state) {
   };
 }
 
+function sectorFor(state, target, top, left) {
+  const cells = [];
+  for (let row = top; row < top + SECTOR_SIZE; row += 1) {
+    for (let col = left; col < left + SECTOR_SIZE; col += 1) {
+      cells.push(row * state.cols + col);
+    }
+  }
+  return cells;
+}
+
 /**
- * Build a three-room Lead around the next unfound evidence. The target is
- * always present; decoys are hidden non-evidence rooms within Chebyshev
- * distance 2 when the board allows it.
+ * Every 3x3 sector that contains the target and is fully on the board.
+ * Candidates are the hidden rooms inside that sector.
+ */
+function sectorsForTarget(state, target) {
+  if (state.rows < SECTOR_SIZE || state.cols < SECTOR_SIZE) return [];
+  const targetRow = rowOf(state, target);
+  const targetCol = colOf(state, target);
+  const topMin = Math.max(0, targetRow - (SECTOR_SIZE - 1));
+  const topMax = Math.min(state.rows - SECTOR_SIZE, targetRow);
+  const leftMin = Math.max(0, targetCol - (SECTOR_SIZE - 1));
+  const leftMax = Math.min(state.cols - SECTOR_SIZE, targetCol);
+  const out = [];
+
+  for (let top = topMin; top <= topMax; top += 1) {
+    for (let left = leftMin; left <= leftMax; left += 1) {
+      const cells = sectorFor(state, target, top, left);
+      const candidates = cells.filter((index) => !state.cells[index].revealed);
+      if (!candidates.includes(target)) continue;
+      const testimony = candidates.filter((index) =>
+        isTestimonyClue(state.cells[index].clue),
+      );
+      const otherEvidence = candidates.filter(
+        (index) =>
+          index !== target &&
+          isEvidenceCell(state.cells[index]) &&
+          !foundClue(state, state.cells[index].clue),
+      );
+      out.push({
+        target,
+        candidates,
+        testimony: testimony.length,
+        otherEvidence: otherEvidence.length,
+        full: candidates.length === SECTOR_SIZE * SECTOR_SIZE,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Build a 3x3 sector Lead around the next unfound evidence. If any sector can
+ * contain both an unfound evidence and a testimony, prefer those sectors so
+ * witness statements are actually discoverable. The target is never omitted.
  */
 export function generateLead(state, rng = Math.random) {
   if (!state?.caseData) return null;
@@ -105,71 +154,102 @@ export function generateLead(state, rng = Math.random) {
     return null;
   }
 
-  const hidden = [];
   const evidence = [];
   for (let index = 0; index < state.cells.length; index += 1) {
     const cell = state.cells[index];
     if (cell.revealed) continue;
-    hidden.push(index);
     if (isEvidenceCell(cell) && !foundClue(state, cell.clue)) {
       evidence.push(index);
     }
   }
-
   if (evidence.length === 0) {
     state.caseData.lead = null;
     return null;
   }
 
-  const target = evidence[randomInt(rng, evidence.length)];
-  const targetRow = rowOf(state, target);
-  const targetCol = colOf(state, target);
-  const decoyPool = hidden.filter(
-    (index) => index !== target && !isEvidenceCell(state.cells[index]),
-  );
-  const near = [];
-  const far = [];
-  for (const index of decoyPool) {
-    const distance = Math.max(
-      Math.abs(rowOf(state, index) - targetRow),
-      Math.abs(colOf(state, index) - targetCol),
-    );
-    (distance <= LEAD_RADIUS ? near : far).push(index);
+  const all = evidence.flatMap((target) => sectorsForTarget(state, target));
+  if (all.length === 0) {
+    state.caseData.lead = null;
+    return null;
   }
+  const withTestimony = all.filter((sector) => sector.testimony > 0);
+  let pool = withTestimony.length > 0 ? withTestimony : all;
+  const full = pool.filter((sector) => sector.full);
+  if (full.length > 0) pool = full;
+  const clean = pool.filter((sector) => sector.otherEvidence === 0);
+  if (clean.length > 0) pool = clean;
+  const maxTestimony = Math.max(...pool.map((sector) => sector.testimony));
+  const richest = pool.filter((sector) => sector.testimony === maxTestimony);
+  if (richest.length > 0) pool = richest;
 
-  const decoys = shuffle(near, rng);
-  if (decoys.length < LEAD_CANDIDATES - 1) {
-    decoys.push(...shuffle(far, rng));
-  }
-
-  const candidates = shuffle(
-    [target, ...decoys.slice(0, LEAD_CANDIDATES - 1)],
-    rng,
-  );
-  state.caseData.lead = { candidates, target };
+  const chosen = pool[randomInt(rng, pool.length)];
+  state.caseData.lead = {
+    candidates: chosen.candidates,
+    target: chosen.target,
+    sector: true,
+  };
   return state.caseData.lead;
 }
 
 /**
- * Remove exactly one wrong candidate. A testimony cell that is itself in the
- * Lead removes itself; testimony outside the Lead removes the first decoy.
- * The target evidence is never removed.
+ * Remove a testimony's row from the sector. If the target shares that row,
+ * remove the testimony's column instead; if that column is empty, remove the
+ * next non-target row. The target evidence is never removed.
  */
+export function removeTestimonySector(state, index) {
+  const lead = state?.caseData?.lead;
+  if (!lead || !Array.isArray(lead.candidates)) return [];
+  const { target, candidates } = lead;
+  const targetRow = rowOf(state, target);
+  const row = rowOf(state, index);
+  const col = colOf(state, index);
+  let removal = [];
+
+  if (candidates.includes(index)) {
+    if (row !== targetRow) {
+      removal = candidates.filter(
+        (candidate) => rowOf(state, candidate) === row && candidate !== target,
+      );
+    } else {
+      removal = candidates.filter(
+        (candidate) => colOf(state, candidate) === col && candidate !== target,
+      );
+      if (removal.length === 0) {
+        const rows = [...new Set(candidates.map((candidate) => rowOf(state, candidate)))];
+        for (const nextRow of rows) {
+          if (nextRow === targetRow) continue;
+          removal = candidates.filter(
+            (candidate) =>
+              rowOf(state, candidate) === nextRow && candidate !== target,
+          );
+          if (removal.length > 0) break;
+        }
+      }
+    }
+  } else {
+    removal = candidates.filter(
+      (candidate) => rowOf(state, candidate) === row && candidate !== target,
+    );
+  }
+
+  if (removal.length === 0) {
+    removal = candidates.filter((candidate) => candidate !== target).slice(0, 1);
+  }
+  if (removal.length === 0) return [];
+
+  lead.candidates = candidates.filter(
+    (candidate) => !removal.includes(candidate),
+  );
+  return removal;
+}
+
+/** Remove a single empty Lead candidate. */
 export function removeLeadCandidate(state, index) {
   const lead = state?.caseData?.lead;
-  if (!lead) return null;
-
-  const preferred =
-    lead.candidates.includes(index) && index !== lead.target ? index : null;
-  const wrong = lead.candidates.filter(
-    (candidate) =>
-      candidate !== lead.target && !state.cells[candidate]?.revealed,
-  );
-  const removed = preferred ?? wrong[0] ?? null;
-  if (removed === null) return null;
-
-  lead.candidates = lead.candidates.filter((candidate) => candidate !== removed);
-  return removed;
+  if (!lead || !Array.isArray(lead.candidates)) return null;
+  if (index === lead.target || !lead.candidates.includes(index)) return null;
+  lead.candidates = lead.candidates.filter((candidate) => candidate !== index);
+  return index;
 }
 
 /**
@@ -194,6 +274,7 @@ export function migrateCase(state, { rng = Math.random } = {}) {
     : null;
   const valid =
     lead &&
+    lead.sector === true &&
     Array.isArray(lead.candidates) &&
     Number.isInteger(lead.target) &&
     targetCell &&
@@ -359,7 +440,7 @@ export function searchCell(state, index, rng = Math.random) {
     state.caseData.found.push(cell.clue);
     state.warrants += 1;
     const testimony = isTestimonyClue(cell.clue);
-    const removed = testimony ? removeLeadCandidate(state, index) : null;
+    const removed = testimony ? removeTestimonySector(state, index) : [];
     if (!testimony) generateLead(state, rng);
     const evidence = evidenceCount(state);
     return {
