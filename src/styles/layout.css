@@ -54,7 +54,7 @@
   padding:
     max(var(--ds-space-2), env(safe-area-inset-top))
     max(var(--ds-space-3), env(safe-area-inset-right))
-    max(var(--ds-space-2), env(safe-area-inset-bottom))
+    var(--ds-layout-bottom-inset)
     max(var(--ds-space-3), env(safe-area-inset-left));
   overflow: hidden;
 }
