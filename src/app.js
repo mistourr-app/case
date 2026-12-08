@@ -444,15 +444,9 @@ function openPause() {
   if (pauseDialog.open) return;
   persist();
   updatePause();
-  const active = document.activeElement;
-  pauseOpener =
-    active instanceof HTMLElement &&
-    active !== document.body &&
-    active !== document.documentElement &&
-    active.isConnected &&
-    !active.closest('[hidden]')
-      ? active
-      : gamePause;
+  // Pause is only opened from the header (or automatically); focus always
+  // returns to that button when the overlay closes.
+  pauseOpener = gamePause;
   if (!pauseDialog.open) pauseDialog.showModal();
   requestAnimationFrame(() => pauseResume.focus({ preventScroll: true }));
   updateAmbient();
@@ -464,7 +458,9 @@ function closePause() {
 }
 
 function resumeGame() {
+  const opener = pauseOpener;
   closePause();
+  if (opener) restoreFocus(opener);
   updateAmbient();
 }
 
