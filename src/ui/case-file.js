@@ -8,7 +8,7 @@ import {
   setDeductionValue,
   suspectCount,
 } from '../engine/game.js';
-import { createLockIcon, createRoleIcon } from './icons.js';
+import { createLockIcon, createSuspectAvatar } from './icons.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -102,7 +102,7 @@ export function renderCaseFile(
     const icon = element('span', 'case__slot-icon');
     if (found) {
       icon.appendChild(
-        createRoleIcon(suspect.role, 'case__slot-role-icon'),
+        createSuspectAvatar('case__slot-avatar'),
       );
     } else {
       icon.appendChild(createLockIcon('case__slot-lock'));

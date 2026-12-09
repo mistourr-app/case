@@ -52,7 +52,7 @@
   cursor: default;
 }
 
-.cell__role-icon {
+.cell__avatar {
   width: 18px;
   height: 18px;
   color: var(--ds-accent-primary);

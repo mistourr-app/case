@@ -161,7 +161,7 @@ function setLog(message) {
 function leadHint() {
   const lead = leadSummary(state);
   return lead.count
-    ? `${lead.label}. Search a highlighted room.`
+    ? `${lead.label}. One find is hidden in this sector.`
     : MARK_HINT;
 }
 

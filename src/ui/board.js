@@ -1,4 +1,4 @@
-import { createRoleIcon, createSearchIcon } from './icons.js';
+import { createSearchIcon, createSuspectAvatar } from './icons.js';
 
 const LONG_PRESS_MS = 500;
 const MOVE_SLOP_PX = 8;
@@ -68,12 +68,7 @@ export function createBoard({ mount, onActivate, onClearMark }) {
 
     if (cell.type === 'suspect') {
       button.classList.add('is-suspect');
-      const suspect = state.caseData?.suspects?.find(
-        (entry) => entry.name === cell.suspect,
-      );
-      button.appendChild(
-        createRoleIcon(suspect?.role, 'cell__role-icon'),
-      );
+      button.appendChild(createSuspectAvatar('cell__avatar'));
       return button;
     }
 
