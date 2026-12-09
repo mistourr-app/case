@@ -57,6 +57,27 @@
   color: inherit;
 }
 
+/* Test-only found badges, copied from the Heist threat badge. */
+.game__board .cell-badge {
+  display: grid;
+  place-items: center;
+  min-width: 15px;
+  height: 14px;
+  padding: 0 2px;
+  overflow: hidden;
+  border: 1px solid var(--ds-text-primary);
+  background: var(--ds-bg-canvas);
+  color: var(--ds-text-primary);
+  font-size: var(--ds-font-size-xs);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.game__board .has-corner .cell__icon,
+.game__board .has-corner .cell__avatar {
+  transform: translate(3px, 3px);
+}
+
 .cell__monogram {
   display: inline-flex;
   align-items: center;
@@ -93,5 +114,12 @@
   .cell__icon {
     width: 14px;
     height: 14px;
+  }
+
+  .game__board .cell-badge {
+    min-width: 12px;
+    height: 11px;
+    padding: 0 1px;
+    font-size: 9px;
   }
 }

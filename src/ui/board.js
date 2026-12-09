@@ -1,4 +1,5 @@
 import { createSearchIcon, createSuspectAvatar } from './icons.js';
+import { FOUND_BADGE_METRIC, foundBadgeValue } from './found-badges.js';
 
 const LONG_PRESS_MS = 500;
 const MOVE_SLOP_PX = 8;
@@ -12,6 +13,25 @@ export function createBoard({ mount, onActivate, onClearMark }) {
   let pressTimer = null;
   let pressPoint = null;
   let suppressClick = false;
+
+  function badgeLabel(cell) {
+    const value = foundBadgeValue(cell);
+    if (value === null) return '';
+    return FOUND_BADGE_METRIC === 'left'
+      ? `, ${value} warrants left`
+      : `, ${value} warrants spent`;
+  }
+
+  function appendFoundBadge(button, cell) {
+    const value = foundBadgeValue(cell);
+    if (value === null) return;
+    button.classList.add('has-corner');
+    const corner = document.createElement('span');
+    corner.className = 'ds-cell__corner cell-badge';
+    corner.textContent = value;
+    corner.setAttribute('aria-hidden', 'true');
+    button.appendChild(corner);
+  }
 
   function cellLabel(index) {
     const cell = state.cells[index];
@@ -33,13 +53,13 @@ export function createBoard({ mount, onActivate, onClearMark }) {
       );
       return `${label}, suspect: ${cell.suspect}${
         suspect ? `, ${suspect.role}` : ''
-      }`;
+      }${badgeLabel(cell)}`;
     }
     if (cell.type === 'scene') {
-      return `${label}, crime scene, evidence: ${cell.clue.text}`;
+      return `${label}, crime scene, evidence: ${cell.clue.text}${badgeLabel(cell)}`;
     }
     if (cell.type === 'clue') {
-      return `${label}, evidence clue: ${cell.clue.text}`;
+      return `${label}, evidence clue: ${cell.clue.text}${badgeLabel(cell)}`;
     }
     if (cell.number === null) return `${label}, open room`;
     return `${label}, open room, ${cell.number} ${
@@ -69,6 +89,7 @@ export function createBoard({ mount, onActivate, onClearMark }) {
     if (cell.type === 'suspect') {
       button.classList.add('is-suspect');
       button.appendChild(createSuspectAvatar('cell__avatar'));
+      appendFoundBadge(button, cell);
       return button;
     }
 
@@ -76,6 +97,7 @@ export function createBoard({ mount, onActivate, onClearMark }) {
       button.classList.add('is-clue');
       if (cell.type === 'scene') button.classList.add('is-scene');
       button.appendChild(createSearchIcon());
+      appendFoundBadge(button, cell);
       return button;
     }
 
