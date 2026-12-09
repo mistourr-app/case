@@ -10,36 +10,90 @@
 <meta name="application-name" content="A Quiet Case">
 <meta name="apple-mobile-web-app-title" content="A Quiet Case">
 <meta name="app-env" content="production">
-<meta name="app-build" content="f22b4b40af">
+<meta name="app-build" content="0a775488a1">
+<meta name="app-asset" content="e3287179b7e9">
 <script>
   /* A stale service worker can pair new HTML with old JS (or the reverse).
-     If the deployed build differs, drop the game caches and reload once. */
+     The HTML build id alone is not enough: a cache-first worker may serve an
+     old app.js under the same URL. Fingerprint the JS we are about to run, and
+     compare the deployed build. On any mismatch drop the caches, unregister the
+     worker and reload once. This is the only place that can catch a client
+     stuck on an old cached bundle. */
   (function () {
-    var meta = document.querySelector('meta[name="app-build"]');
-    var build = meta && meta.content;
+    var buildMeta = document.querySelector('meta[name="app-build"]');
+    var assetMeta = document.querySelector('meta[name="app-asset"]');
+    var build = buildMeta && buildMeta.content;
+    var asset = assetMeta && assetMeta.content;
     if (!build || build.indexOf('__') === 0 || !window.fetch) return;
-    fetch('./version.json?ts=' + Date.now(), { cache: 'no-store' })
-      .then(function (response) { return response.ok ? response.json() : null; })
-      .then(function (info) {
-        if (!info || !info.buildId || info.buildId === build) return;
-        var key = 'closing-argument.update.' + info.buildId;
-        try {
-          if (sessionStorage.getItem(key)) return;
-          sessionStorage.setItem(key, '1');
-        } catch (error) {}
-        var reload = function () { location.reload(); };
-        if (!('caches' in window)) {
-          reload();
-          return;
-        }
-        caches.keys()
+    var recovering = false;
+
+    function hex(buffer) {
+      var bytes = new Uint8Array(buffer);
+      var out = '';
+      for (var i = 0; i < bytes.length; i += 1) {
+        out += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
+      }
+      return out;
+    }
+
+    function recover(key) {
+      if (recovering) return;
+      recovering = true;
+      var storageKey = 'closing-argument.recover.' + key;
+      try {
+        if (sessionStorage.getItem(storageKey)) return;
+        sessionStorage.setItem(storageKey, '1');
+      } catch (error) {}
+      var reload = function () { location.reload(); };
+      var unregister = Promise.resolve();
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        unregister = navigator.serviceWorker.getRegistrations()
+          .then(function (registrations) {
+            return Promise.all(registrations.map(function (registration) {
+              return registration.unregister();
+            }));
+          })
+          .catch(function () {});
+      }
+      var dropCaches = Promise.resolve();
+      if ('caches' in window) {
+        dropCaches = caches.keys()
           .then(function (keys) {
             return Promise.all(keys.filter(function (name) {
               return name.indexOf('closing-argument-') === 0;
             }).map(function (name) { return caches.delete(name); }));
           })
-          .then(reload, reload);
-      })
+          .catch(function () {});
+      }
+      Promise.all([dropCaches, unregister]).then(reload, reload);
+    }
+
+    function checkAsset() {
+      if (!asset || asset.indexOf('__') === 0) return Promise.resolve();
+      if (!window.crypto || !crypto.subtle || !window.TextEncoder) return Promise.resolve();
+      return fetch('./src/app.js', { cache: 'no-store' })
+        .then(function (response) { return response.ok ? response.text() : null; })
+        .then(function (text) {
+          if (text === null) return null;
+          return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+            .then(function (digest) {
+              if (hex(digest).slice(0, 12) !== asset) recover('asset-' + build);
+            });
+        });
+    }
+
+    function checkVersion() {
+      return fetch('./version.json?ts=' + Date.now(), { cache: 'no-store' })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (info) {
+          if (info && info.buildId && info.buildId !== build) {
+            recover('build-' + info.buildId);
+          }
+        });
+    }
+
+    checkAsset()
+      .then(function () { return checkVersion(); })
       .catch(function () {});
   })();
 </script>
@@ -305,7 +359,8 @@
       </div>
       <p id="settings-haptics-hint" class="settings-hint" hidden></p>
       <p id="settings-music-status" class="settings-hint" aria-live="polite"></p>
-      <p class="ds-dialog__text">Ambient music: “Ana” provided by mobygratis. Sound and haptics are independent; the game is fully playable with all off.</p>
+      <p class="ds-dialog__text">Ambient music: "Ana" provided by mobygratis. Sound and haptics are independent; the game is fully playable with all off.</p>
+      <p id="settings-build" class="settings-hint settings-build"></p>
     </div>
     <footer class="ds-dialog__footer">
       <button id="settings-done" class="ds-button ds-button--secondary ds-button--block" type="button">Close</button>

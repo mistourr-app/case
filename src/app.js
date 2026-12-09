@@ -1,4 +1,5 @@
 import { createFeedback } from './styles/vendor/quiet-grid/quiet-grid-feedback.js';
+import { BUILD_ID, BUILD_STAMPED } from './build.js';
 import { closingArgumentKit, CUE } from './audio/feedback-kit.js';
 import {
   createAnaLoader,
@@ -93,6 +94,7 @@ const settingsVolume = document.getElementById('settings-volume');
 const settingsVolumeValue = document.getElementById('settings-volume-value');
 const settingsHapticsHint = document.getElementById('settings-haptics-hint');
 const settingsMusicStatus = document.getElementById('settings-music-status');
+const settingsBuild = document.getElementById('settings-build');
 const themeButtons = [...settingsDialog.querySelectorAll('[data-setting="theme"]')];
 const motionButtons = [...settingsDialog.querySelectorAll('[data-setting="reduceMotion"]')];
 
@@ -212,6 +214,68 @@ function refreshHome() {
 function focusHomePrimary() {
   const target = savedGame && homeContinue ? homeContinue : homePlay;
   target.focus({ preventScroll: true });
+}
+
+/* ------------------------------------------------------------- build --- */
+
+function buildMeta() {
+  const content = document.querySelector('meta[name="app-build"]')?.content;
+  return content && !content.startsWith('__') ? content : '';
+}
+
+function recoverToNewBuild(reason, { startNewCase = false } = {}) {
+  if (startNewCase) {
+    try {
+      sessionStorage.setItem('closing-argument.pending-new', '1');
+    } catch (error) {}
+  }
+  const key = `closing-argument.recover.${reason}`;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+  } catch (error) {}
+  const reload = () => location.reload();
+  const dropCaches =
+    'caches' in window
+      ? caches
+          .keys()
+          .then((keys) =>
+            Promise.all(
+              keys
+                .filter((name) => name.indexOf('closing-argument-') === 0)
+                .map((name) => caches.delete(name)),
+            ),
+          )
+          .catch(() => {})
+      : Promise.resolve();
+  const unregister =
+    navigator.serviceWorker && navigator.serviceWorker.getRegistrations
+      ? navigator.serviceWorker
+          .getRegistrations()
+          .then((registrations) =>
+            Promise.all(registrations.map((registration) => registration.unregister())),
+          )
+          .catch(() => {})
+      : Promise.resolve();
+  Promise.all([dropCaches, unregister]).then(reload, reload);
+}
+
+function loadedBuildIsStale() {
+  if (!BUILD_STAMPED) return false;
+  const meta = buildMeta();
+  return Boolean(meta && meta !== BUILD_ID);
+}
+
+function checkDeployedBuild() {
+  if (!BUILD_STAMPED) return Promise.resolve();
+  return fetch(`./version.json?ts=${Date.now()}`, { cache: 'no-store' })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((info) => {
+      if (info && info.buildId && info.buildId !== BUILD_ID) {
+        recoverToNewBuild(`live-${info.buildId}`);
+      }
+    })
+    .catch(() => {});
 }
 
 function hapticsHint() {
@@ -426,6 +490,12 @@ function showHome() {
 }
 
 function startCase(level = CASE_LEVELS[0]) {
+  if (loadedBuildIsStale()) {
+    // Never build a case from an old JS bundle: on a stale client the seed
+    // selection can be the version that produced the same case every time.
+    recoverToNewBuild(`js-${buildMeta()}`, { startNewCase: true });
+    return;
+  }
   clearCase();
   closeAllDialogs();
   showScreen('game');
@@ -890,8 +960,22 @@ document.addEventListener('visibilitychange', () => {
 darkQuery.addEventListener('change', applyTheme);
 motionQuery.addEventListener('change', applyTheme);
 
+let pendingNewCase = false;
+try {
+  pendingNewCase = sessionStorage.getItem('closing-argument.pending-new') === '1';
+  if (pendingNewCase) sessionStorage.removeItem('closing-argument.pending-new');
+} catch (error) {}
+
 refreshHome();
 applyTheme();
+if (settingsBuild) {
+  settingsBuild.textContent = `Build ${BUILD_STAMPED ? BUILD_ID : buildMeta() || 'dev'}`;
+}
+if (pendingNewCase) startCase();
+checkDeployedBuild();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) checkDeployedBuild();
+});
 
 if (new URLSearchParams(location.search).has('debug')) {
   window.__CA__ = {

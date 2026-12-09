@@ -7,8 +7,8 @@ if (env === 'production' && 'serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     // The first install claims the page without replacing an older build.
     if (!hadController) return;
-    // Never restart a case mid-play; the next navigation gets the new build.
-    if (!document.getElementById('game-screen')?.hidden) return;
+    // A new worker means new JS. The case is saved after every action, so a
+    // reload loses no progress and cannot leave the page running old code.
     const key = 'closing-argument.sw-reload';
     try {
       if (sessionStorage.getItem(key)) return;
@@ -23,4 +23,14 @@ if (env === 'production' && 'serviceWorker' in navigator) {
     .catch((error) => {
       console.warn('Service worker not registered.', error);
     });
+
+  // Installed PWAs can stay open across a deploy. Re-check when the app is
+  // brought back to the foreground instead of waiting for a navigation.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    navigator.serviceWorker
+      .getRegistration()
+      .then((registration) => registration?.update())
+      .catch(() => {});
+  });
 }

@@ -14,6 +14,14 @@
   display: none;
 }
 
+.settings-build {
+  font-family: var(--ds-font-family-mono);
+  font-size: 10px;
+  letter-spacing: var(--ds-font-tracking-wide);
+  text-transform: uppercase;
+  color: var(--ds-fg-muted, var(--ds-text-muted));
+}
+
 .game {
   display: flex;
   flex-direction: column;
