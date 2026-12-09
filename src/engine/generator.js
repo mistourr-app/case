@@ -21,7 +21,7 @@
  */
 
 import { createRng, randomInt } from './rng.js';
-import { CASE_THEMES, themeByIndex, publicCategories } from './themes.js';
+import { generateTheme, publicCategories } from './case-content.js';
 import {
   compileModel,
   compileClues,
@@ -568,6 +568,11 @@ function chooseDifficulty(seed, requested) {
  * Generate one puzzle. `seed` is the public reproducibility key; `rng` is
  * accepted for compatibility with the rest of the game engine and is used
  * only to derive a seed when none is supplied.
+ *
+ * Content is composed per seed from `case-content.js`. If a particular content
+ * kit cannot yield a publishable six-clue grid (a rare structural outcome), the
+ * generator retries with another composed theme before failing. The failure is
+ * explicit and bounded: `maxThemes * maxWorlds` worlds, never a hang.
  */
 export function generatePuzzle({
   seed = 1,
@@ -576,7 +581,9 @@ export function generatePuzzle({
   evidenceCount = EVIDENCE_COUNT,
   maxWorlds = 240,
   restarts = 4,
+  maxThemes = 3,
   rng = null,
+  theme: providedTheme = null,
 } = {}) {
   if (evidenceCount !== EVIDENCE_COUNT) {
     throw new Error(`Closing Argument requires exactly ${EVIDENCE_COUNT} evidence clues`);
@@ -584,68 +591,85 @@ export function generatePuzzle({
   const actualSeed = Number.isInteger(seed)
     ? seed >>> 0
     : Math.floor((rng ? rng() : Math.random()) * 0xffffffff) >>> 0;
-  const pickRng = createRng(actualSeed ^ 0x85ebca6b);
-  const theme =
-    themeIndex === null
-      ? CASE_THEMES[randomInt(pickRng, CASE_THEMES.length)]
-      : themeByIndex(themeIndex);
-  if (!theme) throw new Error(`unknown theme index: ${themeIndex}`);
   const profile = DIFFICULTY_PROFILES[chooseDifficulty(actualSeed, difficulty)];
   const worldRng = createRng(actualSeed);
+  const themeAttempts = providedTheme ? 1 : Math.max(1, maxThemes);
+  let lastTheme = null;
+  let worldsTried = 0;
 
-  for (let worldAttempt = 0; worldAttempt < maxWorlds; worldAttempt += 1) {
-    const solution = randomWorld(theme, worldRng);
-    const culprit =
-      theme.suspects[randomInt(worldRng, theme.suspects.length)].name;
-    const model = compileModel(theme.categories, theme.suspects, solution);
-    const crime = solution[theme.suspects.findIndex((suspect) => suspect.name === culprit)];
-    const pool = buildAtomicPool(theme, solution, culprit).map((candidate) =>
-      compileCandidate(model, candidate),
-    );
-
-    for (let restart = 0; restart < restarts; restart += 1) {
-      const core = selectAtomicCore(model, pool, worldRng, profile);
-      if (!core) continue;
-
-      const groups = groupAtoms(core, profile.maxGroup);
-      if (!groups) continue;
-
-      const evidence = groups.map((group, index) => {
-        const constraints = group.flatMap((atom) => atom.constraints);
-        return {
-          id: `e${index + 1}`,
-          kind: 'evidence',
-          number: index + 1,
-          text: renderClue(theme, constraints),
-          constraints,
-          crimeHits: crimeHits(crime, constraints),
-        };
-      });
-      if (directCulpritViolation(evidence, culprit)) continue;
-
-      const metrics = metricsFor(model, evidence.map((clue) => clue.constraints));
-      if (!matchesDifficulty(metrics, profile)) continue;
-
-      return {
+  for (let themeAttempt = 0; themeAttempt < themeAttempts; themeAttempt += 1) {
+    const theme =
+      providedTheme ||
+      generateTheme({
         seed: actualSeed,
-        difficulty: profile.id,
-        theme: theme.id,
-        title: theme.titles[randomInt(worldRng, theme.titles.length)],
-        description: theme.description,
-        suspects: theme.suspects.map((suspect) => ({ ...suspect })),
-        categories: publicCategories(theme),
-        solution,
-        culprit,
-        crime,
-        evidence,
-        metrics,
-        attempts: worldAttempt + 1,
-      };
+        salt: themeAttempt,
+        settingIndex: themeIndex,
+      });
+    lastTheme = theme;
+    if (!theme || !Array.isArray(theme.titles) || !Array.isArray(theme.suspects)) {
+      throw new Error(`invalid case content for seed ${actualSeed}`);
+    }
+
+    for (let worldAttempt = 0; worldAttempt < maxWorlds; worldAttempt += 1) {
+      worldsTried += 1;
+      const solution = randomWorld(theme, worldRng);
+      const culprit =
+        theme.suspects[randomInt(worldRng, theme.suspects.length)].name;
+      const model = compileModel(theme.categories, theme.suspects, solution);
+      const crime = solution[theme.suspects.findIndex((suspect) => suspect.name === culprit)];
+      const pool = buildAtomicPool(theme, solution, culprit).map((candidate) =>
+        compileCandidate(model, candidate),
+      );
+
+      for (let restart = 0; restart < restarts; restart += 1) {
+        const core = selectAtomicCore(model, pool, worldRng, profile);
+        if (!core) continue;
+
+        const groups = groupAtoms(core, profile.maxGroup);
+        if (!groups) continue;
+
+        const evidence = groups.map((group, index) => {
+          const constraints = group.flatMap((atom) => atom.constraints);
+          return {
+            id: `e${index + 1}`,
+            kind: 'evidence',
+            number: index + 1,
+            text: renderClue(theme, constraints),
+            constraints,
+            crimeHits: crimeHits(crime, constraints),
+          };
+        });
+        if (directCulpritViolation(evidence, culprit)) continue;
+
+        const metrics = metricsFor(model, evidence.map((clue) => clue.constraints));
+        if (!matchesDifficulty(metrics, profile)) continue;
+
+        return {
+          seed: actualSeed,
+          difficulty: profile.id,
+          theme: theme.id,
+          title: theme.titles[randomInt(worldRng, theme.titles.length)],
+          description: theme.description,
+          suspects: theme.suspects.map((suspect) => ({ ...suspect })),
+          categories: publicCategories(theme),
+          solution,
+          culprit,
+          crime,
+          evidence,
+          metrics,
+          attempts: worldAttempt + 1,
+          totalAttempts: worldsTried,
+          themeAttempts: themeAttempt + 1,
+        };
+      }
     }
   }
 
   throw new Error(
-    `could not generate a ${profile.id} puzzle for seed ${actualSeed} in ${maxWorlds} worlds`,
+    `could not generate a ${profile.id} puzzle for seed ${actualSeed}: ` +
+      `no depth-0 unique six-clue set after ${themeAttempts} content theme(s) ` +
+      `and ${worldsTried} worlds (last theme ${lastTheme?.id || 'unknown'}). ` +
+      'Try another seed, a different themeIndex, or a larger maxWorlds.',
   );
 }
 

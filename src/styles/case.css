@@ -53,36 +53,10 @@
   margin-top: var(--ds-space-4);
 }
 
+/* DS list owns the 56 px row, 32 px mark and 88 px action slot. The game only
+   keeps the 12 px gap before the list and the icons inside the mark. */
 .case__suspects {
-  display: flex;
-  flex-direction: column;
   margin-top: var(--ds-space-3);
-}
-
-.case__suspect {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: var(--ds-space-3);
-  align-items: center;
-  min-height: 56px;
-  padding: var(--ds-space-1) 0;
-  border-bottom: var(--ds-stroke-hair) solid var(--ds-border-line);
-}
-
-.case__slot-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: var(--ds-stroke-hair) solid var(--ds-border-line);
-  color: var(--ds-text-muted);
-}
-
-.case__slot-icon--found {
-  border-color: transparent;
-  background: var(--ds-accent-primary);
-  color: var(--ds-accent-ink);
 }
 
 .case__slot-avatar {
@@ -91,47 +65,9 @@
   color: inherit;
 }
 
-.case__slot-monogram {
-  color: var(--ds-accent-primary);
-  font-family: var(--ds-font-family-ui);
-  font-size: var(--ds-font-size-lg);
-  font-weight: var(--ds-font-weight-bold);
-  line-height: 1;
-}
-
 .case__slot-lock {
   width: 16px;
   height: 16px;
-}
-
-.ds-result__title:focus {
-  outline: none;
-}
-
-.case__suspect:first-child {
-  border-top: var(--ds-stroke-hair) solid var(--ds-border-line);
-}
-
-.case__suspect-name {
-  margin: 0;
-  font-family: var(--ds-font-family-ui);
-  font-size: var(--ds-font-size-lg);
-  font-weight: var(--ds-font-weight-semibold);
-  line-height: var(--ds-font-line-heading);
-}
-
-.case__suspect-role {
-  margin: 2px 0 0;
-  color: var(--ds-text-muted);
-  font-family: var(--ds-font-family-mono);
-  font-size: var(--ds-font-size-xs);
-  line-height: var(--ds-font-line-heading);
-  letter-spacing: var(--ds-font-tracking-wide);
-  text-transform: uppercase;
-}
-
-.case__suspect .ds-button {
-  min-width: 88px;
 }
 
 /* Deduction grid ---------------------------------------------------------- */
@@ -201,31 +137,6 @@
   white-space: nowrap;
 }
 
-.case__select {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  min-height: var(--ds-layout-tap-min);
-  padding: 0 var(--ds-space-1);
-  border: var(--ds-stroke-hair) solid var(--ds-border-strong);
-  border-radius: var(--ds-radius-none);
-  background: var(--ds-bg-surface);
-  color: var(--ds-text-primary);
-  font-family: var(--ds-font-family-ui);
-  font-size: var(--ds-font-size-sm);
-  line-height: var(--ds-font-line-heading);
-}
-
-.case__select:focus-visible {
-  outline: var(--ds-stroke-strong) solid var(--ds-focus-ring);
-  outline-offset: calc(var(--ds-stroke-hair) * -2);
-}
-
-.case__select:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
 .case__deduction-lock {
   margin: 0 0 var(--ds-space-2);
   color: var(--ds-text-muted);
@@ -250,7 +161,7 @@
 }
 
 .case__clues li::before {
-  content: "â€”";
+  content: "\2014";
   position: absolute;
   left: 0;
   color: var(--ds-accent-primary);
@@ -262,7 +173,7 @@
 }
 
 .case__clues li.is-scene::before {
-  content: "â—";
+  content: "\25CF";
 }
 
 .case__clue-list li {
@@ -295,26 +206,16 @@
 }
 
 @media (max-width: 359px) {
-  .case__suspect {
-    gap: var(--ds-space-2);
-  }
-
-  .case__suspect .ds-button {
-    min-width: 76px;
+  .case__suspects .ds-list-row {
+    --ds-list-action-w: 76px;
   }
 }
 
 @media (max-width: 320px) {
-  /* Keep the three grid columns readable at 280 rather than losing another
-     character to the native select chrome. Full option labels remain in the
-     dropdown; only the closed control tightens. */
+  /* Keep the three grid columns readable at 280. The selects stay at the DS
+     44/12 floor; the closed control ellipsises long option labels. */
   .case__grid-row {
     grid-template-columns: minmax(52px, 0.8fr) repeat(3, minmax(0, 1fr));
     gap: 2px;
-  }
-
-  .case__select {
-    padding: 0 2px;
-    font-size: 10px;
   }
 }

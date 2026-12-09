@@ -10,7 +10,7 @@
 <meta name="application-name" content="A Quiet Case">
 <meta name="apple-mobile-web-app-title" content="A Quiet Case">
 <meta name="app-env" content="production">
-<meta name="app-build" content="72d017cbb4">
+<meta name="app-build" content="82977412eb">
 <script>
   /* A stale service worker can pair new HTML with old JS (or the reverse).
      If the deployed build differs, drop the game caches and reload once. */
@@ -47,15 +47,16 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+<!-- One canonical order: game CSS → theme → DS bundle. The game only points
+     at DS variables; component rules stay in the bundle. Home and Pause come
+     from the bundle since 0.4.7, so this file has no local forks of them. -->
+<link rel="stylesheet" href="./src/styles/base.css">
+<link rel="stylesheet" href="./src/styles/layout.css">
+<link rel="stylesheet" href="./src/styles/board.css">
+<link rel="stylesheet" href="./src/styles/case.css">
 <link rel="stylesheet" href="./src/styles/vendor/quiet-grid/theme-sweeper-case.css">
 <link rel="stylesheet" href="./src/styles/vendor/quiet-grid/theme-sweeper-case-dark.css">
 <link rel="stylesheet" href="./src/styles/vendor/quiet-grid/quiet-grid.css">
-<link rel="stylesheet" href="./src/styles/base.css">
-<link rel="stylesheet" href="./src/styles/layout.css">
-<link rel="stylesheet" href="./src/styles/home.css">
-<link rel="stylesheet" href="./src/styles/pause.css">
-<link rel="stylesheet" href="./src/styles/board.css">
-<link rel="stylesheet" href="./src/styles/case.css">
 <script>
   /* Resolve the stored theme before first paint. No network, no layout reads. */
   (function () {
@@ -93,25 +94,25 @@
     <div class="ds-home__inner">
       <header class="ds-home__brand">
         <p class="ds-home__kicker">A QUIET</p>
-        <h1 id="home-brand" class="ds-home__wordmark">CASE</h1>
+        <h1 id="home-brand" class="ds-home__wordmark ds-home__wordmark--trim">CASE</h1>
         <p class="ds-home__tagline">The room is the witness.</p>
       </header>
-      <div class="ds-home__menu">
-        <button id="home-continue" class="ds-home__row ds-home__row--primary" type="button" hidden>
-          <span class="ds-home__index" aria-hidden="true">00</span>
-          <span class="home-play__text">
-            <span id="home-continue-label">Continue</span>
-            <span id="home-continue-meta" class="home-play__meta"></span>
-          </span>
-          <svg class="ds-home__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </button>
-        <button id="home-play" class="ds-home__row ds-home__row--primary" type="button">
-          <span class="ds-home__index" aria-hidden="true">01</span>
-          <span class="ds-home__label home-play__text">
-            <span id="home-level-label">Play</span>
-          </span>
-          <svg class="ds-home__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </button>
+      <div class="ds-home__actions">
+        <nav class="ds-home__menu" aria-label="Main">
+          <button id="home-continue" class="ds-home__row ds-home__row--primary" type="button" hidden>
+            <span class="ds-home__index" aria-hidden="true">00</span>
+            <span class="ds-home__content">
+              <span id="home-continue-label" class="ds-home__label">Continue</span>
+              <span id="home-continue-meta" class="ds-home__meta"></span>
+            </span>
+            <svg class="ds-icon ds-home__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <button id="home-play" class="ds-home__row ds-home__row--primary" type="button">
+            <span class="ds-home__index" aria-hidden="true">01</span>
+            <span id="home-level-label" class="ds-home__label">Play</span>
+            <svg class="ds-icon ds-home__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </nav>
       </div>
       <footer class="ds-home__footer">
         <button id="home-settings" class="ds-home__link" type="button" aria-haspopup="dialog">Settings</button>
@@ -133,11 +134,11 @@
       </div>
       <div class="ds-appbar__end">
         <button id="game-pause" class="ds-icon-button" type="button" aria-label="Pause">
-          <svg class="ds-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M9 5v14"/><path d="M15 5v14"/></svg>
+          <svg class="ds-icon ds-icon--md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M9 5v14"/><path d="M15 5v14"/></svg>
         </button>
       </div>
     </header>
-    <p id="game-log" class="game__log ds-status" role="status" aria-live="polite"></p>
+    <p id="game-log" class="game__log ds-status ds-status--wrap" role="status" aria-live="polite"></p>
     <div class="game__board">
       <div id="board" class="ds-grid" data-ds-fit="fill" data-ds-separators="gap" role="group" aria-label="Room grid"></div>
     </div>
@@ -161,7 +162,7 @@
 
 <dialog id="pause-dialog" class="ds-dialog" data-ds-variant="fullscreen" aria-labelledby="pause-title" aria-describedby="pause-body">
   <div class="ds-dialog__panel">
-    <div class="ds-pause">
+    <div class="ds-pause ds-pause--top">
       <div class="ds-pause__inner">
         <h2 id="pause-title" class="ds-pause__title">Paused</h2>
         <p id="pause-meta" class="ds-pause__meta"></p>
@@ -206,7 +207,7 @@
         <svg class="ds-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </header>
-    <div id="info-body" class="ds-dialog__body info-body"></div>
+    <div id="info-body" class="ds-dialog__body ds-prose"></div>
     <footer class="ds-dialog__footer">
       <button id="info-done" class="ds-button ds-button--secondary ds-button--block" type="button">Close</button>
     </footer>

@@ -128,7 +128,7 @@ export function renderCaseFile(
     row.appendChild(nameBlock);
 
     for (const category of categories) {
-      const select = element('select', 'case__select');
+      const select = element('select', 'ds-select');
       select.dataset.suspect = suspect.name;
       select.dataset.category = category.key;
       select.disabled = !canDeduce;
@@ -170,30 +170,33 @@ export function renderCaseFile(
     ),
   );
 
-  const slots = element('div', 'case__suspects');
+  const slots = element('div', 'case__suspects ds-list');
   for (const suspect of suspects) {
     const found = foundSuspects.includes(suspect.name);
-    const row = element('div', 'case__suspect');
-    const icon = element('span', 'case__slot-icon');
+    const row = element(
+      'div',
+      `ds-list-row ${found ? 'is-found' : 'is-missing'}`,
+    );
+    const mark = element('span', 'ds-list-row__mark');
     if (found) {
-      icon.classList.add('case__slot-icon--found');
-      icon.appendChild(createSuspectAvatar('case__slot-avatar'));
+      mark.appendChild(createSuspectAvatar('case__slot-avatar'));
     } else {
-      icon.appendChild(createLockIcon('case__slot-lock'));
+      mark.appendChild(createLockIcon('case__slot-lock'));
     }
-    row.appendChild(icon);
+    row.appendChild(mark);
 
-    const copy = element('div', 'case__suspect-copy');
-    copy.appendChild(element('p', 'case__suspect-name', suspect.name));
+    const copy = element('div', 'ds-list-row__copy');
+    copy.appendChild(element('p', 'ds-list-row__title', suspect.name));
     copy.appendChild(
       element(
         'p',
-        'case__suspect-role',
+        'ds-list-row__meta',
         found ? suspect.role : `${suspect.role} · not found`,
       ),
     );
     row.appendChild(copy);
 
+    const action = element('span', 'ds-list-row__action');
     const button = element(
       'button',
       'ds-button ds-button--secondary ds-button--sm',
@@ -203,7 +206,8 @@ export function renderCaseFile(
     button.dataset.caseAccuse = suspect.name;
     button.setAttribute('aria-label', `Accuse ${suspect.name}`);
     button.addEventListener('click', () => onAccuse(suspect.name));
-    row.appendChild(button);
+    action.appendChild(button);
+    row.appendChild(action);
 
     slots.appendChild(row);
   }

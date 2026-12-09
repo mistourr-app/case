@@ -118,16 +118,11 @@
   color: inherit;
 }
 
+/* Content hook only: two lines are reserved so the board does not jump when
+   the status message changes. Typography and wrapping are ds-status--wrap. */
 .game__log {
   flex: 0 0 auto;
   min-height: 3em;
-  margin: 0;
-  overflow: visible;
-  color: var(--ds-text-muted);
-  font-size: var(--ds-font-size-sm);
-  line-height: var(--ds-font-line-text);
-  overflow-wrap: anywhere;
-  white-space: normal;
 }
 
 .game__board {
@@ -152,43 +147,6 @@
 
 .menu-list {
   gap: var(--ds-space-2);
-}
-
-.info-body {
-  gap: var(--ds-space-3);
-}
-
-.info-body h3 {
-  margin: var(--ds-space-4) 0 0;
-  font-family: var(--ds-font-family-ui);
-  font-size: var(--ds-font-size-md);
-  font-weight: var(--ds-font-weight-semibold);
-  line-height: var(--ds-font-line-heading);
-}
-
-.info-body h3:first-child {
-  margin-top: 0;
-}
-
-.info-body p,
-.info-body ul {
-  margin: var(--ds-space-1) 0 0;
-  color: var(--ds-text-muted);
-  font-size: var(--ds-font-size-md);
-  line-height: var(--ds-font-line-text);
-}
-
-.info-body ul {
-  padding-left: var(--ds-space-4);
-}
-
-.info-body li + li {
-  margin-top: var(--ds-space-1);
-}
-
-.info-body strong {
-  color: var(--ds-text-primary);
-  font-weight: var(--ds-font-weight-semibold);
 }
 
 @media (max-width: 359px) {

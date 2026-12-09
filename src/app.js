@@ -918,7 +918,10 @@ if (new URLSearchParams(location.search).has('debug')) {
         if (
           (cell.type === 'clue' || cell.type === 'scene') &&
           cell.clue.kind === 'evidence' &&
-          !state.caseData.found.includes(cell.clue)
+          !state.caseData.found.some(
+            (entry) =>
+              entry.kind === cell.clue.kind && entry.text === cell.clue.text,
+          )
         ) {
           state.caseData.found.push(cell.clue);
         }

@@ -46,6 +46,10 @@ function bePast(theme, categoryKey, value) {
   return isPlural(theme, categoryKey, value) ? 'were' : 'was';
 }
 
+function itemPronoun(theme, categoryKey, value) {
+  return isPlural(theme, categoryKey, value) ? 'they' : 'it';
+}
+
 function placePhrase(theme, categoryKey, value) {
   const form = formOf(theme, categoryKey, value);
   return `${form?.preposition || 'in'} ${form?.article || 'the'} ${form?.noun || value}`;
@@ -97,11 +101,11 @@ function renderSingle(theme, atom) {
         atom.value,
       )}.`;
     }
-    return `${atom.suspect} ${actionPhrase(
+    return `${atom.suspect} was seen ${actionPhrase(
       theme,
       atom.category,
       atom.value,
-      'past',
+      'gerund',
     )}.`;
   }
 
@@ -128,12 +132,12 @@ function renderSingle(theme, atom) {
         atom.value,
       )}.`;
     }
-    return `${atom.suspect} did not ${actionPhrase(
+    return `${atom.suspect} was not seen ${actionPhrase(
       theme,
       atom.category,
       atom.value,
-      'base',
-    )} anything.`;
+      'gerund',
+    )}.`;
   }
 
   if (atom.type === 'with') {
@@ -288,7 +292,11 @@ function renderHasWith(theme, has, withAtom) {
       theme,
       has.category,
       has.value,
-    )}; it ${bePast(theme, has.category, has.value)} ${placePhrase(
+    )}; ${itemPronoun(theme, has.category, has.value)} ${bePast(
+      theme,
+      has.category,
+      has.value,
+    )} ${placePhrase(
       theme,
       other.category,
       other.value,
@@ -299,7 +307,11 @@ function renderHasWith(theme, has, withAtom) {
       theme,
       has.category,
       has.value,
-    )}; it ${bePast(theme, has.category, has.value)} seen ${timePhrase(
+    )}; ${itemPronoun(theme, has.category, has.value)} ${bePast(
+      theme,
+      has.category,
+      has.value,
+    )} seen ${timePhrase(
       theme,
       other.category,
       other.value,
@@ -310,7 +322,11 @@ function renderHasWith(theme, has, withAtom) {
       theme,
       has.category,
       has.value,
-    )}; it had been ${actionPhrase(theme, other.category, other.value)}.`;
+    )}; ${itemPronoun(theme, has.category, has.value)} had been ${actionPhrase(
+      theme,
+      other.category,
+      other.value,
+    )}.`;
   }
   if (hasRole === 'place' && otherRole === 'time') {
     return `${has.suspect} was ${placePhrase(
@@ -349,10 +365,11 @@ function renderHasWith(theme, has, withAtom) {
     )} ${placePhrase(theme, other.category, other.value)}.`;
   }
   if (hasRole === 'action' && otherRole === 'place') {
-    return `${has.suspect} ${actionPhrase(
+    return `${has.suspect} was seen ${actionPhrase(
       theme,
       has.category,
       has.value,
+      'gerund',
     )} ${placePhrase(theme, other.category, other.value)}.`;
   }
   if (hasRole === 'place' && otherRole === 'action') {
@@ -485,10 +502,11 @@ function renderTwoHas(theme, first, second) {
     return renderTwoHas(theme, second, first);
   }
   if (roleA === 'action' && roleB === 'place') {
-    return `${name} ${actionPhrase(
+    return `${name} was seen ${actionPhrase(
       theme,
       first.category,
       first.value,
+      'gerund',
     )} ${placePhrase(theme, second.category, second.value)}.`;
   }
   if (roleA === 'place' && roleB === 'action') {
@@ -503,7 +521,11 @@ function renderTwoHas(theme, first, second) {
       theme,
       first.category,
       first.value,
-    )}; it had been ${actionPhrase(theme, second.category, second.value)}.`;
+    )}; ${itemPronoun(theme, first.category, first.value)} had been ${actionPhrase(
+      theme,
+      second.category,
+      second.value,
+    )}.`;
   }
   if (roleA === 'action' && roleB === 'item') {
     return renderTwoHas(theme, second, first);
@@ -690,7 +712,7 @@ function renderTriple(theme, atoms) {
         theme,
         head.category,
         head.value,
-      )}; it had been ${actionPhrase(
+      )}; ${itemPronoun(theme, head.category, head.value)} had been ${actionPhrase(
         theme,
         action.category,
         action.value,

@@ -63,7 +63,7 @@
   font-size: var(--ds-cell-font);
   font-weight: var(--ds-font-weight-semibold);
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: var(--ds-font-line-heading);
 }
 
 .cell-badge__icon {
@@ -96,8 +96,8 @@
   border: 1px solid var(--ds-text-primary);
   background: var(--ds-bg-canvas);
   color: var(--ds-text-primary);
-  font-size: 9px;
-  line-height: 1;
+  font-size: var(--ds-font-size-xs);
+  line-height: var(--ds-font-line-heading);
   pointer-events: none;
 }
 
@@ -111,7 +111,7 @@
   font-family: var(--ds-font-family-ui);
   font-size: clamp(var(--ds-font-size-sm), 5.4cqw, var(--ds-font-size-xl));
   font-weight: var(--ds-font-weight-bold);
-  line-height: 1;
+  line-height: var(--ds-font-line-heading);
 }
 
 .cell__icon {
@@ -142,9 +142,9 @@
 
   .game__board .cell-badge {
     min-width: 11px;
-    height: 10px;
+    height: 11px;
     padding: 0 1px;
-    font-size: 8px;
+    font-size: var(--ds-font-size-xs);
   }
 
   .cell-badge__icon {
