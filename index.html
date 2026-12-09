@@ -10,7 +10,39 @@
 <meta name="application-name" content="A Quiet Case">
 <meta name="apple-mobile-web-app-title" content="A Quiet Case">
 <meta name="app-env" content="production">
-<meta name="app-build" content="068f909e13">
+<meta name="app-build" content="d5d12b66a0">
+<script>
+  /* A stale service worker can pair new HTML with old JS (or the reverse).
+     If the deployed build differs, drop the game caches and reload once. */
+  (function () {
+    var meta = document.querySelector('meta[name="app-build"]');
+    var build = meta && meta.content;
+    if (!build || build.indexOf('__') === 0 || !window.fetch) return;
+    fetch('./version.json?ts=' + Date.now(), { cache: 'no-store' })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (info) {
+        if (!info || !info.buildId || info.buildId === build) return;
+        var key = 'closing-argument.update.' + info.buildId;
+        try {
+          if (sessionStorage.getItem(key)) return;
+          sessionStorage.setItem(key, '1');
+        } catch (error) {}
+        var reload = function () { location.reload(); };
+        if (!('caches' in window)) {
+          reload();
+          return;
+        }
+        caches.keys()
+          .then(function (keys) {
+            return Promise.all(keys.filter(function (name) {
+              return name.indexOf('closing-argument-') === 0;
+            }).map(function (name) { return caches.delete(name); }));
+          })
+          .then(reload, reload);
+      })
+      .catch(function () {});
+  })();
+</script>
 <title>A Quiet Case</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">

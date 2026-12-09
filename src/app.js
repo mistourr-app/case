@@ -182,6 +182,7 @@ function persist() {
 function refreshHome() {
   savedGame = loadCase();
   const model = homeModel(savedGame);
+  if (!homeContinue) return;
   homeContinue.hidden = !model.continue;
   homePlay.classList.toggle('ds-home__row--primary', model.play.primary);
   homeContinue.classList.toggle('ds-home__row--primary', Boolean(model.continue));
@@ -196,7 +197,7 @@ function refreshHome() {
 }
 
 function focusHomePrimary() {
-  const target = savedGame ? homeContinue : homePlay;
+  const target = savedGame && homeContinue ? homeContinue : homePlay;
   target.focus({ preventScroll: true });
 }
 
@@ -723,7 +724,7 @@ root.addEventListener('pointerdown', () => feedback.unlock(), { passive: true })
 root.addEventListener('keydown', () => feedback.unlock());
 
 homePlay.addEventListener('click', handleHomePlay);
-homeContinue.addEventListener('click', handleHomeContinue);
+homeContinue?.addEventListener('click', handleHomeContinue);
 homeHow.addEventListener('click', () => openInfo('How to play', howToHtml()));
 homeSettings.addEventListener('click', openSettings);
 
