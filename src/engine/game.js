@@ -262,6 +262,7 @@ export function migrateCase(state, { rng = Math.random } = {}) {
 export function createCase({
   cols,
   rows,
+  warrants = START_WARRANTS,
   rng = null,
   seed = null,
   difficulty = 'mixed',
@@ -270,6 +271,9 @@ export function createCase({
 } = {}) {
   if (!Number.isInteger(cols) || cols < 4) throw new Error('cols must be an integer >= 4');
   if (!Number.isInteger(rows) || rows < 4) throw new Error('rows must be an integer >= 4');
+  if (!Number.isInteger(warrants) || warrants < 0) {
+    throw new Error('warrants must be an integer >= 0');
+  }
 
   // Placement has its own stream. When a seed is supplied without an rng, the
   // board layout still has to be reproducible, so derive a stable placement
@@ -343,7 +347,7 @@ export function createCase({
     cells,
     phase: PHASE.PLAYING,
     result: null,
-    warrants: START_WARRANTS,
+    warrants,
     caseData: {
       title: generated.title,
       description: generated.description,

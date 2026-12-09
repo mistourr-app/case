@@ -1,19 +1,25 @@
 import { EVIDENCE_TARGET } from '../engine/constants.js';
 import { evidenceCount, suspectCount } from '../engine/game.js';
+import { CASE_LEVELS, levelMeta } from '../engine/levels.js';
 
 /**
  * Pure view model for Home. A saved, playing case shows `00 Continue` as the
- * primary row and `01 Play` as the secondary row; Play starts a new case after
- * confirming overwrite. Without a save, `01 Play` is the only row and primary.
- * Tests use it without a DOM.
+ * primary row. Each test level is its own start row; starting one asks before
+ * replacing a save. Without a save the first level is primary.
  */
 export function homeModel(savedGame) {
-  if (!savedGame || !savedGame.caseData) {
-    return {
-      hasSave: false,
-      continue: null,
-      play: { index: '01', label: 'Play', primary: true },
-    };
+  const hasSave = Boolean(savedGame && savedGame.caseData);
+  const levels = CASE_LEVELS.map((level, position) => ({
+    id: level.id,
+    index: String(position + 1).padStart(2, '0'),
+    label: level.label,
+    meta: levelMeta(level),
+    primary: !hasSave && position === 0,
+    ariaLabel: `Start ${level.label} case, ${level.cols} by ${level.rows}, ${level.warrants} warrants`,
+  }));
+
+  if (!hasSave) {
+    return { hasSave: false, continue: null, levels };
   }
 
   const title = savedGame.caseData.title;
@@ -30,6 +36,6 @@ export function homeModel(savedGame) {
       meta: `${warrants} warrants · ${evidence}/${EVIDENCE_TARGET} evidence · ${suspects}/${suspectTotal} suspects`,
       ariaLabel: `Continue saved case ${title}, ${warrants} warrants, ${evidence} of ${EVIDENCE_TARGET} evidence, ${suspects} of ${suspectTotal} suspects`,
     },
-    play: { index: '01', label: 'Play', primary: false },
+    levels: levels.map((level) => ({ ...level, primary: false })),
   };
 }

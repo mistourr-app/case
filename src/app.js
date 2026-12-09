@@ -10,11 +10,9 @@ import {
 import { loadSettings, saveSettings } from './storage/settings.js';
 import { clearCase, loadCase, saveCase } from './storage/save.js';
 import {
-  COLUMNS,
   EVIDENCE_TARGET,
   MARK_HINT,
   PHASE,
-  ROWS,
 } from './engine/constants.js';
 import {
   accuse,
@@ -31,6 +29,7 @@ import {
 import { createBoard } from './ui/board.js';
 import { renderCaseFile } from './ui/case-file.js';
 import { homeModel } from './ui/home.js';
+import { CASE_LEVELS, levelForState } from './engine/levels.js';
 import { pauseModel } from './ui/pause.js';
 
 const root = document.getElementById('app');
@@ -40,6 +39,11 @@ const homePlay = document.getElementById('home-play');
 const homeContinue = document.getElementById('home-continue');
 const homeContinueLabel = document.getElementById('home-continue-label');
 const homeContinueMeta = document.getElementById('home-continue-meta');
+const homeCompact = document.getElementById('home-compact');
+const homeCompactLabel = document.getElementById('home-compact-label');
+const homeCompactMeta = document.getElementById('home-compact-meta');
+const homeStandardLabel = document.getElementById('home-standard-label');
+const homeStandardMeta = document.getElementById('home-standard-meta');
 const homeHow = document.getElementById('home-how');
 const homeSettings = document.getElementById('home-settings');
 const caseWarrants = document.getElementById('case-warrants');
@@ -184,7 +188,19 @@ function refreshHome() {
   const model = homeModel(savedGame);
   if (!homeContinue) return;
   homeContinue.hidden = !model.continue;
-  homePlay.classList.toggle('ds-home__row--primary', model.play.primary);
+
+  const levelRows = [
+    { button: homePlay, label: homeStandardLabel, meta: homeStandardMeta, level: model.levels[0] },
+    { button: homeCompact, label: homeCompactLabel, meta: homeCompactMeta, level: model.levels[1] },
+  ];
+  for (const row of levelRows) {
+    if (!row.button || !row.level) continue;
+    row.button.classList.toggle('ds-home__row--primary', row.level.primary);
+    row.label.textContent = row.level.label;
+    row.meta.textContent = row.level.meta;
+    row.button.setAttribute('aria-label', row.level.ariaLabel);
+  }
+
   homeContinue.classList.toggle('ds-home__row--primary', Boolean(model.continue));
   if (model.continue) {
     homeContinueLabel.textContent = model.continue.label;
@@ -412,7 +428,7 @@ function showHome() {
   focusHomePrimary();
 }
 
-function startCase() {
+function startCase(level = CASE_LEVELS[0]) {
   clearCase();
   closeAllDialogs();
   showScreen('game');
@@ -424,7 +440,11 @@ function startCase() {
   const launch = () => {
     if (launched) return;
     launched = true;
-    state = createCase({ cols: COLUMNS, rows: ROWS });
+    state = createCase({
+      cols: level.cols,
+      rows: level.rows,
+      warrants: level.warrants,
+    });
     saveCase(state);
     playCue(CUE.start);
     renderGame();
@@ -490,14 +510,15 @@ function resumeGame() {
 
 function requestRestart() {
   if (!state || state.phase !== PHASE.PLAYING) {
-    startCase();
+    startCase(levelForState(state));
     return;
   }
+  const level = levelForState(state);
   openConfirm({
     title: 'Restart this case?',
     text: 'The current case will be lost and a new one will start.',
     label: 'Restart',
-    onConfirm: startCase,
+    onConfirm: () => startCase(level),
     opener: pauseRestart,
   });
 }
@@ -687,18 +708,26 @@ function requestHome() {
   });
 }
 
-function handleHomePlay() {
+function requestNewCase(level, opener) {
   if (loadCase()) {
     openConfirm({
       title: 'Start a new case?',
       text: 'Current case will be lost.',
       label: 'New case',
-      onConfirm: startCase,
-      opener: homePlay,
+      onConfirm: () => startCase(level),
+      opener,
     });
     return;
   }
-  startCase();
+  startCase(level);
+}
+
+function handleHomePlay() {
+  requestNewCase(CASE_LEVELS[0], homePlay);
+}
+
+function handleHomeCompact() {
+  requestNewCase(CASE_LEVELS[1], homeCompact);
 }
 
 function handleHomeContinue() {
@@ -713,6 +742,7 @@ root.addEventListener('pointerdown', () => feedback.unlock(), { passive: true })
 root.addEventListener('keydown', () => feedback.unlock());
 
 homePlay.addEventListener('click', handleHomePlay);
+homeCompact.addEventListener('click', handleHomeCompact);
 homeContinue?.addEventListener('click', handleHomeContinue);
 homeHow.addEventListener('click', () => openInfo('How to play', howToHtml()));
 homeSettings.addEventListener('click', openSettings);
@@ -830,8 +860,9 @@ confirmOk.addEventListener('click', () => {
 
 resultDialog.addEventListener('cancel', (event) => event.preventDefault());
 resultNew.addEventListener('click', () => {
+  const level = levelForState(state);
   closeDialog(resultDialog);
-  startCase();
+  startCase(level);
 });
 resultHome.addEventListener('click', () => {
   closeDialog(resultDialog);
