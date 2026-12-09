@@ -58,6 +58,33 @@
   color: inherit;
 }
 
+.cell__adjacent {
+  font-family: var(--ds-font-family-mono);
+  font-size: var(--ds-cell-font);
+  font-weight: var(--ds-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.cell-badge__icon {
+  display: block;
+  width: 9px;
+  height: 9px;
+  color: var(--ds-text-primary);
+}
+
+/* Tiny swaps the centre number and the corner icon; give that icon room. */
+.game__board .ds-grid.is-tiny .cell-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0;
+}
+
+.game__board .ds-grid.is-tiny .cell-badge__icon {
+  width: 12px;
+  height: 12px;
+}
+
 /* Test-only found badges, copied from the Heist threat badge. */
 .game__board .cell-badge {
   display: grid;
@@ -118,5 +145,20 @@
     height: 10px;
     padding: 0 1px;
     font-size: 8px;
+  }
+
+  .cell-badge__icon {
+    width: 8px;
+    height: 8px;
+  }
+
+  .game__board .ds-grid.is-tiny .cell-badge {
+    min-width: 16px;
+    height: 16px;
+  }
+
+  .game__board .ds-grid.is-tiny .cell-badge__icon {
+    width: 11px;
+    height: 11px;
   }
 }

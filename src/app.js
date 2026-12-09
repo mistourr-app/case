@@ -169,6 +169,9 @@ function setLog(message) {
 }
 
 function leadHint() {
+  if (state?.caseData?.leadEnabled === false) {
+    return 'Read the numbers. Tap to mark, hold to clear.';
+  }
   const lead = leadSummary(state);
   return lead.count
     ? `${lead.label}. One find is hidden in this sector.`
@@ -452,6 +455,7 @@ function startCase(level = CASE_LEVELS[0]) {
       cols: level.cols,
       rows: level.rows,
       warrants: level.warrants,
+      lead: level.lead !== false,
     });
     saveCase(state);
     playCue(CUE.start);

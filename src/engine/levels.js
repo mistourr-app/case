@@ -23,6 +23,7 @@ export const CASE_LEVELS = Object.freeze([
     cols: 6,
     rows: 6,
     warrants: 6,
+    lead: false,
   },
   {
     id: 'micro',

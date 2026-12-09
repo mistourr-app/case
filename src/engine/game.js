@@ -5,6 +5,7 @@ import {
 } from './constants.js';
 import { generateCaseData } from './generator.js';
 import { themeById } from './themes.js';
+import { levelForState } from './levels.js';
 import {
   crimeCulprit,
   gridMatchesSolution,
@@ -152,6 +153,10 @@ function sectorsForTarget(state, target) {
  */
 export function generateLead(state, rng = Math.random) {
   if (!state?.caseData) return null;
+  if (state.caseData.leadEnabled === false) {
+    state.caseData.lead = null;
+    return null;
+  }
   if (allSpecialsFound(state)) {
     state.caseData.lead = null;
     return null;
@@ -218,6 +223,10 @@ export function migrateCase(state, { rng = Math.random } = {}) {
       themeById(state.caseData.theme)?.description ||
       'Five people, one room, and a version of events that does not quite fit.';
   }
+  if (typeof state.caseData.leadEnabled !== 'boolean') {
+    state.caseData.leadEnabled = levelForState(state).lead !== false;
+  }
+  if (!state.caseData.leadEnabled) state.caseData.lead = null;
 
   if (!Array.isArray(state.caseData.foundSuspects)) {
     state.caseData.foundSuspects = [];
@@ -265,6 +274,7 @@ export function createCase({
   cols,
   rows,
   warrants = START_WARRANTS,
+  lead = true,
   rng = null,
   seed = null,
   difficulty = 'mixed',
@@ -353,6 +363,7 @@ export function createCase({
     caseData: {
       title: generated.title,
       description: generated.description,
+      leadEnabled: lead,
       suspects: generated.suspects.map((suspect) => ({ ...suspect })),
       culprit: generated.culprit,
       categories: generated.categories.map((category) => ({
@@ -385,7 +396,8 @@ export function createCase({
   };
 
   computeNumbers(state);
-  generateLead(state, placementRng);
+  if (lead) generateLead(state, placementRng);
+  else state.caseData.lead = null;
   return state;
 }
 

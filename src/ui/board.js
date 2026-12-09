@@ -1,5 +1,6 @@
 import { createSearchIcon, createSuspectAvatar } from './icons.js';
 import { foundBadgeValue } from './found-badges.js';
+import { levelForState } from '../engine/levels.js';
 
 const LONG_PRESS_MS = 500;
 const MOVE_SLOP_PX = 8;
@@ -13,6 +14,7 @@ export function createBoard({ mount, onActivate, onClearMark }) {
   let pressTimer = null;
   let pressPoint = null;
   let suppressClick = false;
+  let tinyMode = false;
 
   function badgeLabel(cell) {
     const value = foundBadgeValue(cell);
@@ -22,15 +24,36 @@ export function createBoard({ mount, onActivate, onClearMark }) {
       : `, ${value} adjacent finds`;
   }
 
-  function appendFoundBadge(button, cell) {
+  function appendFoundBadge(button, cell, { iconOnly = false } = {}) {
     const value = foundBadgeValue(cell);
-    if (value === null) return;
+    if (!iconOnly && value === null) return;
     button.classList.add('has-corner');
     const corner = document.createElement('span');
     corner.className = 'ds-cell__corner cell-badge';
-    corner.textContent = value;
+    if (iconOnly) {
+      corner.appendChild(
+        cell.type === 'suspect'
+          ? createSuspectAvatar('cell-badge__icon')
+          : createSearchIcon('cell-badge__icon'),
+      );
+    } else {
+      corner.textContent = value;
+    }
     corner.setAttribute('aria-hidden', 'true');
     button.appendChild(corner);
+  }
+
+  function appendTinyFound(button, cell) {
+    if (!tinyMode) return false;
+    const value = foundBadgeValue(cell);
+    if (value === null) return false;
+    const number = document.createElement('span');
+    number.className = 'cell__adjacent';
+    number.textContent = value;
+    number.setAttribute('aria-hidden', 'true');
+    button.appendChild(number);
+    appendFoundBadge(button, cell, { iconOnly: true });
+    return true;
   }
 
   function cellLabel(index) {
@@ -77,7 +100,7 @@ export function createBoard({ mount, onActivate, onClearMark }) {
 
     if (!cell.revealed) {
       button.classList.add('is-hidden');
-      if (state.caseData?.lead?.candidates?.includes(index)) {
+      if (!tinyMode && state.caseData?.lead?.candidates?.includes(index)) {
         button.classList.add('is-lead');
       }
       if (cell.marked) button.classList.add('is-marked');
@@ -88,16 +111,20 @@ export function createBoard({ mount, onActivate, onClearMark }) {
 
     if (cell.type === 'suspect') {
       button.classList.add('is-suspect');
-      button.appendChild(createSuspectAvatar('cell__avatar'));
-      appendFoundBadge(button, cell);
+      if (!appendTinyFound(button, cell)) {
+        button.appendChild(createSuspectAvatar('cell__avatar'));
+        appendFoundBadge(button, cell);
+      }
       return button;
     }
 
     if (cell.type === 'scene' || cell.type === 'clue') {
       button.classList.add('is-clue');
       if (cell.type === 'scene') button.classList.add('is-scene');
-      button.appendChild(createSearchIcon());
-      appendFoundBadge(button, cell);
+      if (!appendTinyFound(button, cell)) {
+        button.appendChild(createSearchIcon());
+        appendFoundBadge(button, cell);
+      }
       return button;
     }
 
@@ -108,6 +135,8 @@ export function createBoard({ mount, onActivate, onClearMark }) {
 
   function render(next, { focusIndex = null } = {}) {
     state = next;
+    tinyMode = levelForState(state).id === 'tiny';
+    mount.classList.toggle('is-tiny', tinyMode);
     mount.style.setProperty('--ds-grid-cols', String(state.cols));
     mount.style.setProperty('--ds-grid-rows', String(state.rows));
     mount.style.setProperty('--ds-grid-aspect', `${state.cols} / ${state.rows}`);
