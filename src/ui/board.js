@@ -1,4 +1,4 @@
-import { createSearchIcon } from './icons.js';
+import { createRoleIcon, createSearchIcon } from './icons.js';
 
 const LONG_PRESS_MS = 500;
 const MOVE_SLOP_PX = 8;
@@ -27,6 +27,14 @@ export function createBoard({ mount, onActivate, onClearMark }) {
       return label;
     }
 
+    if (cell.type === 'suspect') {
+      const suspect = state.caseData?.suspects?.find(
+        (entry) => entry.name === cell.suspect,
+      );
+      return `${label}, suspect: ${cell.suspect}${
+        suspect ? `, ${suspect.role}` : ''
+      }`;
+    }
     if (cell.type === 'scene') {
       return `${label}, crime scene, evidence: ${cell.clue.text}`;
     }
@@ -57,6 +65,17 @@ export function createBoard({ mount, onActivate, onClearMark }) {
     }
 
     button.classList.add('is-revealed');
+
+    if (cell.type === 'suspect') {
+      button.classList.add('is-suspect');
+      const suspect = state.caseData?.suspects?.find(
+        (entry) => entry.name === cell.suspect,
+      );
+      button.appendChild(
+        createRoleIcon(suspect?.role, 'cell__role-icon'),
+      );
+      return button;
+    }
 
     if (cell.type === 'scene' || cell.type === 'clue') {
       button.classList.add('is-clue');

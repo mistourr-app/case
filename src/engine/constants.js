@@ -1,5 +1,5 @@
 export const EVIDENCE_TARGET = 6;
-export const START_WARRANTS = 24;
+export const START_WARRANTS = 50;
 export const CLUE_DENSITY = 0.2;
 export const COLUMNS = 10;
 export const ROWS = 12;

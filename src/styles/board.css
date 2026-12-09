@@ -45,6 +45,32 @@
   box-shadow: inset 0 0 0 3px var(--ds-accent-ink);
 }
 
+.game__board .ds-cell.is-suspect {
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-primary);
+  box-shadow: inset 0 0 0 var(--ds-stroke-strong) var(--ds-accent-primary);
+  cursor: default;
+}
+
+.cell__role-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--ds-accent-primary);
+}
+
+.cell__monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--ds-accent-primary);
+  font-family: var(--ds-font-family-document);
+  font-size: clamp(var(--ds-font-size-sm), 5.4cqw, var(--ds-font-size-xl));
+  font-weight: var(--ds-font-weight-bold);
+  line-height: 1;
+}
+
 .cell__icon {
   width: 16px;
   height: 16px;

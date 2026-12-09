@@ -11,7 +11,6 @@ export const CUE = Object.freeze({
   mark: 'mark',
   clear: 'clear',
   open: 'open',
-  flavor: 'flavor',
   clue: 'clue',
   caseOpen: 'caseOpen',
   locked: 'locked',
@@ -156,40 +155,6 @@ export const closingArgumentKit = Object.freeze({
             hold: 0.003,
             decay: 0.05,
             filter: { type: 'lowpass', freq: 380, q: 0.4 },
-          },
-        ],
-      },
-    },
-
-    [CUE.flavor]: {
-      kind: 'oneShot',
-      family: 'discovery',
-      cooldownMs: 60,
-      priority: 2,
-      haptic: 'tick',
-      recipe: {
-        duration: 0.08,
-        level: 0.55,
-        voices: [
-          {
-            kind: 'noise',
-            gain: 0.16,
-            attack: 0.003,
-            hold: 0.002,
-            decay: 0.04,
-            filter: { type: 'bandpass', freq: 1700, freqEnd: 1250, q: 1.3 },
-          },
-          {
-            kind: 'osc',
-            wave: 'sine',
-            freq: 262,
-            freqEnd: 252,
-            glide: 0.035,
-            gain: 0.04,
-            attack: 0.003,
-            hold: 0.002,
-            decay: 0.04,
-            filter: { type: 'lowpass', freq: 1100, q: 0.4 },
           },
         ],
       },
@@ -395,8 +360,6 @@ export const closingArgumentKit = Object.freeze({
         return CUE.clear;
       case 'open':
         return CUE.open;
-      case 'flavor':
-        return CUE.flavor;
       case 'clue':
         return CUE.clue;
       case 'caseOpen':

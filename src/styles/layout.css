@@ -47,7 +47,8 @@
   font-weight: var(--ds-font-weight-medium);
   font-variant-numeric: tabular-nums;
   line-height: var(--ds-font-line-heading);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .game__log {

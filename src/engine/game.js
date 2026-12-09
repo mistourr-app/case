@@ -20,6 +20,7 @@ function blankCell() {
     marked: false,
     number: null,
     clue: null,
+    suspect: null,
   };
 }
 
@@ -62,7 +63,15 @@ function isClueCell(cell) {
 }
 
 function isEvidenceCell(cell) {
-  return isClueCell(cell) && !isTestimonyClue(cell.clue);
+  return isClueCell(cell);
+}
+
+function isSuspectCell(cell) {
+  return cell.type === 'suspect';
+}
+
+function isSpecialCell(cell) {
+  return isEvidenceCell(cell) || isSuspectCell(cell);
 }
 
 function computeNumbers(state) {
@@ -80,19 +89,6 @@ function foundClue(state, clue) {
   return state.caseData.found.some(
     (entry) => entry.kind === clue.kind && entry.text === clue.text,
   );
-}
-
-/** Testimony keeps `flavor` as a legacy alias for old local data. */
-export function isTestimonyClue(clue) {
-  return clue?.kind === 'testimony' || clue?.kind === 'flavor';
-}
-
-export function findTestimonyInLead(state) {
-  const candidates = state?.caseData?.lead?.candidates || [];
-  const index = candidates.find((candidate) =>
-    isTestimonyClue(state.cells[candidate]?.clue),
-  );
-  return typeof index === 'number' ? index : null;
 }
 
 export function leadSummary(state) {
@@ -133,20 +129,13 @@ function sectorsForTarget(state, target) {
       const cells = sectorFor(state, target, top, left);
       const candidates = cells.filter((index) => !state.cells[index].revealed);
       if (!candidates.includes(target)) continue;
-      const testimony = candidates.filter((index) =>
-        isTestimonyClue(state.cells[index].clue),
-      );
-      const otherEvidence = candidates.filter(
-        (index) =>
-          index !== target &&
-          isEvidenceCell(state.cells[index]) &&
-          !foundClue(state, state.cells[index].clue),
+      const otherSpecial = candidates.filter(
+        (index) => index !== target && isSpecialCell(state.cells[index]),
       );
       out.push({
         target,
         candidates,
-        testimony: testimony.length,
-        otherEvidence: otherEvidence.length,
+        otherSpecial: otherSpecial.length,
         full: candidates.length === SECTOR_SIZE * SECTOR_SIZE,
       });
     }
@@ -155,44 +144,37 @@ function sectorsForTarget(state, target) {
 }
 
 /**
- * Build a 3x3 sector Lead around the next unfound evidence. If any sector can
- * contain both an unfound evidence and a testimony, prefer those sectors so
- * witness statements are actually discoverable. The target is never omitted.
+ * Build a 3x3 sector Lead around the next unfound special cell: evidence or a
+ * hidden suspect. The target is never omitted.
  */
 export function generateLead(state, rng = Math.random) {
   if (!state?.caseData) return null;
-  if (hasAllEvidence(state)) {
+  if (allSpecialsFound(state)) {
     state.caseData.lead = null;
     return null;
   }
 
-  const evidence = [];
+  const specials = [];
   for (let index = 0; index < state.cells.length; index += 1) {
     const cell = state.cells[index];
     if (cell.revealed) continue;
-    if (isEvidenceCell(cell) && !foundClue(state, cell.clue)) {
-      evidence.push(index);
-    }
+    if (isSpecialCell(cell)) specials.push(index);
   }
-  if (evidence.length === 0) {
+  if (specials.length === 0) {
     state.caseData.lead = null;
     return null;
   }
 
-  const all = evidence.flatMap((target) => sectorsForTarget(state, target));
+  const all = specials.flatMap((target) => sectorsForTarget(state, target));
   if (all.length === 0) {
     state.caseData.lead = null;
     return null;
   }
-  const withTestimony = all.filter((sector) => sector.testimony > 0);
-  let pool = withTestimony.length > 0 ? withTestimony : all;
+  let pool = all;
   const full = pool.filter((sector) => sector.full);
   if (full.length > 0) pool = full;
-  const clean = pool.filter((sector) => sector.otherEvidence === 0);
+  const clean = pool.filter((sector) => sector.otherSpecial === 0);
   if (clean.length > 0) pool = clean;
-  const maxTestimony = Math.max(...pool.map((sector) => sector.testimony));
-  const richest = pool.filter((sector) => sector.testimony === maxTestimony);
-  if (richest.length > 0) pool = richest;
 
   const chosen = pool[randomInt(rng, pool.length)];
   state.caseData.lead = {
@@ -201,58 +183,6 @@ export function generateLead(state, rng = Math.random) {
     sector: true,
   };
   return state.caseData.lead;
-}
-
-/**
- * Remove a testimony's row from the sector. If the target shares that row,
- * remove the testimony's column instead; if that column is empty, remove the
- * next non-target row. The target evidence is never removed.
- */
-export function removeTestimonySector(state, index) {
-  const lead = state?.caseData?.lead;
-  if (!lead || !Array.isArray(lead.candidates)) return [];
-  const { target, candidates } = lead;
-  const targetRow = rowOf(state, target);
-  const row = rowOf(state, index);
-  const col = colOf(state, index);
-  let removal = [];
-
-  if (candidates.includes(index)) {
-    if (row !== targetRow) {
-      removal = candidates.filter(
-        (candidate) => rowOf(state, candidate) === row && candidate !== target,
-      );
-    } else {
-      removal = candidates.filter(
-        (candidate) => colOf(state, candidate) === col && candidate !== target,
-      );
-      if (removal.length === 0) {
-        const rows = [...new Set(candidates.map((candidate) => rowOf(state, candidate)))];
-        for (const nextRow of rows) {
-          if (nextRow === targetRow) continue;
-          removal = candidates.filter(
-            (candidate) =>
-              rowOf(state, candidate) === nextRow && candidate !== target,
-          );
-          if (removal.length > 0) break;
-        }
-      }
-    }
-  } else {
-    removal = candidates.filter(
-      (candidate) => rowOf(state, candidate) === row && candidate !== target,
-    );
-  }
-
-  if (removal.length === 0) {
-    removal = candidates.filter((candidate) => candidate !== target).slice(0, 1);
-  }
-  if (removal.length === 0) return [];
-
-  lead.candidates = candidates.filter(
-    (candidate) => !removal.includes(candidate),
-  );
-  return removal;
 }
 
 /** Remove a single empty Lead candidate. */
@@ -265,9 +195,8 @@ export function removeLeadCandidate(state, index) {
 }
 
 /**
- * Bring an older save up to the Lead schema. `flavor` remains the internal
- * kind; `testimony` is normalized to it. Missing or stale Leads regenerate for
- * the next unfound evidence.
+ * Bring an older save up to the Lead schema. Missing or stale Leads regenerate
+ * for the next unfound evidence or suspect.
  */
 export function migrateCase(state, { rng = Math.random } = {}) {
   if (!state?.caseData) return state;
@@ -282,11 +211,8 @@ export function migrateCase(state, { rng = Math.random } = {}) {
   if (state.caseData.metrics === undefined) state.caseData.metrics = null;
   if (state.caseData.puzzle === undefined) state.caseData.puzzle = null;
 
-  for (const cell of state.cells || []) {
-    if (cell?.clue?.kind === 'flavor') cell.clue.kind = 'testimony';
-  }
-  for (const clue of state.caseData.found) {
-    if (clue?.kind === 'flavor') clue.kind = 'testimony';
+  if (!Array.isArray(state.caseData.foundSuspects)) {
+    state.caseData.foundSuspects = [];
   }
 
   const lead = state.caseData.lead;
@@ -299,8 +225,9 @@ export function migrateCase(state, { rng = Math.random } = {}) {
     Array.isArray(lead.candidates) &&
     Number.isInteger(lead.target) &&
     targetCell &&
-    isEvidenceCell(targetCell) &&
-    !foundClue(state, targetCell.clue) &&
+    isSpecialCell(targetCell) &&
+    !targetCell.revealed &&
+    (isSuspectCell(targetCell) || !foundClue(state, targetCell.clue)) &&
     lead.candidates.includes(lead.target) &&
     lead.candidates.every(
       (index) =>
@@ -314,7 +241,7 @@ export function migrateCase(state, { rng = Math.random } = {}) {
     if (lead.candidates.includes(lead.target)) return state;
   }
 
-  if (hasAllEvidence(state)) {
+  if (allSpecialsFound(state)) {
     state.caseData.lead = null;
     return state;
   }
@@ -361,7 +288,6 @@ export function createCase({
     })),
   }));
   const evidencePool = clues.filter((clue) => clue.kind === 'evidence');
-  const testimonyPool = clues.filter((clue) => clue.kind === 'testimony');
 
   const sceneClue = evidencePool[randomInt(placementRng, evidencePool.length)];
   const remainingEvidence = evidencePool.filter((clue) => clue !== sceneClue);
@@ -387,48 +313,19 @@ export function createCase({
     return index;
   }
 
-  const evidenceSpots = [];
   for (const clue of remainingEvidence) {
     const index = takeSpot(open);
-    evidenceSpots.push(index);
     const cell = cells[index];
     cell.type = 'clue';
     cell.clue = clue;
   }
 
-  // Give every evidence spot at least one testimony within a 3×3 sector when
-  // possible, so a Lead reliably contains a witness rather than testimony
-  // existing only in theory. The remaining testimony is spread near evidence.
-  const testimony = [...testimonyPool];
-  function distance(a, b) {
-    return Math.max(
-      Math.abs(Math.floor(a / cols) - Math.floor(b / cols)),
-      Math.abs((a % cols) - (b % cols)),
-    );
-  }
-
-  for (const spot of evidenceSpots) {
-    if (testimony.length === 0) break;
-    const pool = open.filter(
-      (index) => !used.has(index) && distance(index, spot) <= 2,
-    );
-    if (pool.length === 0) continue;
-    const index = pool[randomInt(placementRng, pool.length)];
-    used.add(index);
+  // Five hidden suspect cells, one per cast member.
+  for (const suspect of generated.suspects) {
+    const index = takeSpot(open);
     const cell = cells[index];
-    cell.type = 'clue';
-    cell.clue = testimony.shift();
-  }
-
-  const nearEvidence = open.filter((index) =>
-    evidenceSpots.some((spot) => distance(index, spot) <= 2),
-  );
-
-  while (testimony.length > 0) {
-    const index = takeSpot(nearEvidence.length > 0 ? nearEvidence : open);
-    const cell = cells[index];
-    cell.type = 'clue';
-    cell.clue = testimony.shift();
+    cell.type = 'suspect';
+    cell.suspect = suspect.name;
   }
 
   const state = {
@@ -461,6 +358,7 @@ export function createCase({
         solved: false,
       },
       found: [sceneClue],
+      foundSuspects: [],
       totalClues: clues.length,
       difficulty: generated.difficulty,
       seed: generated.seed,
@@ -477,11 +375,30 @@ export function createCase({
 
 export function evidenceCount(state) {
   if (!state?.caseData) return 0;
-  return state.caseData.found.filter((clue) => !isTestimonyClue(clue)).length;
+  return state.caseData.found.filter((clue) => clue.kind === 'evidence').length;
 }
 
 export function hasAllEvidence(state) {
   return evidenceCount(state) >= EVIDENCE_TARGET;
+}
+
+export function suspectCount(state) {
+  return Array.isArray(state?.caseData?.foundSuspects)
+    ? state.caseData.foundSuspects.length
+    : 0;
+}
+
+export function hasAllSuspects(state) {
+  return suspectCount(state) >= 5;
+}
+
+export function allSpecialsFound(state) {
+  return hasAllEvidence(state) && hasAllSuspects(state);
+}
+
+export function suspectNameAt(state, index) {
+  const cell = state?.cells?.[index];
+  return cell?.type === 'suspect' ? cell.suspect : null;
 }
 
 export function isDeductionSolved(state) {
@@ -552,12 +469,42 @@ export function clearMark(state, index) {
  * Spend one warrant on a hidden room. Returns a small event used by the UI.
  * The caller is responsible for rendering and for the final accusation.
  */
+function triggerWarrantLoss(state) {
+  if (state.phase !== PHASE.PLAYING) return null;
+  if (state.warrants > 0) return null;
+  if (allSpecialsFound(state)) return null;
+  state.phase = PHASE.LOST;
+  state.lossCause = 'warrants';
+  state.result = {
+    kind: 'lose',
+    title: 'Out of warrants.',
+    text: `Warrants exhausted. Evidence ${evidenceCount(state)}/6 · Suspects ${suspectCount(state)}/5.`,
+    accused: null,
+    cause: 'warrants',
+    evidence: evidenceCount(state),
+    suspects: suspectCount(state),
+  };
+  return state.result;
+}
+
 export function searchCell(state, index, rng = Math.random) {
   if (!state || state.phase !== PHASE.PLAYING) return { type: 'inactive' };
   const cell = state.cells[index];
   if (!cell) return { type: 'invalid' };
   if (cell.revealed) return { type: 'already-open' };
-  if (state.warrants <= 0) return { type: 'no-warrants' };
+  if (state.warrants <= 0) {
+    const result = triggerWarrantLoss(state);
+    if (result) {
+      return {
+        type: 'lost',
+        cause: 'warrants',
+        result,
+        evidence: evidenceCount(state),
+        suspects: suspectCount(state),
+      };
+    }
+    return { type: 'no-warrants' };
+  }
 
   const inLead = Boolean(state.caseData.lead?.candidates?.includes(index));
 
@@ -565,30 +512,46 @@ export function searchCell(state, index, rng = Math.random) {
   cell.revealed = true;
   cell.marked = false;
 
+  if (cell.type === 'suspect') {
+    state.caseData.foundSuspects.push(cell.suspect);
+    state.warrants += 1;
+    generateLead(state, rng);
+    return {
+      type: 'suspect',
+      suspect: cell.suspect,
+      suspects: suspectCount(state),
+      evidence: evidenceCount(state),
+      allSuspects: hasAllSuspects(state),
+      allEvidence: hasAllEvidence(state),
+      lead: leadSummary(state),
+    };
+  }
+
   if (isClueCell(cell)) {
     state.caseData.found.push(cell.clue);
     state.warrants += 1;
-    const testimony = isTestimonyClue(cell.clue);
-    const removed = testimony ? removeTestimonySector(state, index) : [];
-    if (!testimony) generateLead(state, rng);
+    generateLead(state, rng);
     const evidence = evidenceCount(state);
     return {
       type: 'clue',
       clue: cell.clue,
-      testimony,
       evidence,
       allEvidence: evidence >= EVIDENCE_TARGET,
-      leadRemoved: removed,
       lead: leadSummary(state),
     };
   }
 
   const removed = inLead ? removeLeadCandidate(state, index) : null;
+  const result = triggerWarrantLoss(state);
   return {
-    type: 'empty',
+    type: result ? 'lost' : 'empty',
+    cause: result ? 'warrants' : null,
+    result,
     number: cell.number,
     noun: cell.number === 1 ? 'clue' : 'clues',
     leadRemoved: removed,
+    evidence: evidenceCount(state),
+    suspects: suspectCount(state),
     lead: leadSummary(state),
   };
 }
@@ -603,6 +566,13 @@ export function accuse(state, name) {
       type: 'locked',
       reason: 'evidence',
       needed: EVIDENCE_TARGET - evidenceCount(state),
+    };
+  }
+  if (!hasAllSuspects(state)) {
+    return {
+      type: 'locked',
+      reason: 'suspects',
+      needed: 5 - suspectCount(state),
     };
   }
   if (!isDeductionSolved(state)) {

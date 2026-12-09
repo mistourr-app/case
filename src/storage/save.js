@@ -1,10 +1,9 @@
 import { migrateCase } from '../engine/game.js';
 
 const SAVE_KEY = 'closing-argument.save.v1';
-const SAVE_VERSION = 5;
-// v4 cases are still fully playable; migration only adds the generated-case
-// metadata (seed / difficulty / metrics). Older 3-trait saves are discarded.
-const ACCEPTED_VERSIONS = new Set([4, SAVE_VERSION]);
+const SAVE_VERSION = 6;
+// v6 adds on-board suspects. Older generated/testimony saves are reset.
+const ACCEPTED_VERSIONS = new Set([SAVE_VERSION]);
 
 function storageOrNull(storage) {
   if (storage) return storage;
@@ -21,15 +20,16 @@ function isObject(value) {
 
 function validCell(cell) {
   if (!isObject(cell)) return false;
-  if (!['empty', 'clue', 'scene'].includes(cell.type)) return false;
+  if (!['empty', 'clue', 'scene', 'suspect'].includes(cell.type)) return false;
   if (typeof cell.revealed !== 'boolean' || typeof cell.marked !== 'boolean') {
     return false;
   }
   if (cell.number !== null && !Number.isInteger(cell.number)) return false;
   if (cell.type === 'clue' || cell.type === 'scene') {
     if (!isObject(cell.clue) || typeof cell.clue.text !== 'string') return false;
-    if (typeof cell.clue.kind !== 'string') return false;
+    if (cell.clue.kind !== 'evidence') return false;
   }
+  if (cell.type === 'suspect' && typeof cell.suspect !== 'string') return false;
   return true;
 }
 
@@ -88,18 +88,14 @@ function validCrime(categories, crime) {
 }
 
 function validClues(clues) {
-  if (!Array.isArray(clues) || clues.length !== 14) return false;
-  let evidence = 0;
-  let testimony = 0;
+  if (!Array.isArray(clues) || clues.length !== 6) return false;
   for (const clue of clues) {
     if (!isObject(clue) || typeof clue.id !== 'string') return false;
     if (typeof clue.text !== 'string') return false;
     if (!Array.isArray(clue.constraints)) return false;
-    if (clue.kind === 'evidence') evidence += 1;
-    else if (clue.kind === 'testimony') testimony += 1;
-    else return false;
+    if (clue.kind !== 'evidence') return false;
   }
-  return evidence === 6 && testimony === 8;
+  return true;
 }
 
 function validDeduction(caseData) {
@@ -133,7 +129,24 @@ function validCaseData(caseData, cellCount) {
   if (!validClues(caseData.clues)) return false;
   if (!validDeduction(caseData)) return false;
   if (!Array.isArray(caseData.found)) return false;
-  if (!caseData.found.every((clue) => isObject(clue) && typeof clue.text === 'string')) {
+  if (
+    !caseData.found.every(
+      (clue) =>
+        isObject(clue) &&
+        typeof clue.text === 'string' &&
+        clue.kind === 'evidence',
+    )
+  ) {
+    return false;
+  }
+  if (!Array.isArray(caseData.foundSuspects)) return false;
+  if (
+    !caseData.foundSuspects.every(
+      (name) =>
+        typeof name === 'string' &&
+        caseData.suspects.some((suspect) => suspect.name === name),
+    )
+  ) {
     return false;
   }
   if (!validLead(caseData.lead, cellCount)) return false;

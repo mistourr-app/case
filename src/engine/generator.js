@@ -40,7 +40,6 @@ import {
 import { renderClue } from './clue-text.js';
 
 export const EVIDENCE_COUNT = 6;
-export const TESTIMONY_COUNT = 8;
 export const DIFFICULTIES = Object.freeze(['easy', 'medium', 'hard']);
 
 /**
@@ -556,55 +555,6 @@ function directCulpritViolation(clues, culprit) {
   return false;
 }
 
-function chooseTestimony(theme, solution, culprit, evidenceClues, rng) {
-  const cats = theme.categories.map((category) => category.key);
-  const suspects = theme.suspects.map((suspect) => suspect.name);
-  const used = new Set();
-  for (const clue of evidenceClues) {
-    for (const constraint of clue.constraints) used.add(clueKey([constraint]));
-  }
-
-  const negatives = [];
-  const exclusions = [];
-  for (let s = 0; s < suspects.length; s += 1) {
-    if (suspects[s] === culprit) continue;
-    for (let c = 0; c < cats.length; c += 1) {
-      for (const value of theme.categories[c].values) {
-        if (value === solution[s][cats[c]]) continue;
-        const constraint = not(suspects[s], cats[c], value);
-        if (used.has(clueKey([constraint]))) continue;
-        negatives.push(constraint);
-      }
-    }
-  }
-  for (let c1 = 0; c1 < cats.length; c1 += 1) {
-    for (let c2 = c1 + 1; c2 < cats.length; c2 += 1) {
-      for (const v1 of theme.categories[c1].values) {
-        const holder = solution.findIndex((row) => row[cats[c1]] === v1);
-        for (const v2 of theme.categories[c2].values) {
-          if (solution[holder][cats[c2]] === v2) continue;
-          const constraint = notWith(cats[c1], v1, cats[c2], v2);
-          if (used.has(clueKey([constraint]))) continue;
-          exclusions.push(constraint);
-        }
-      }
-    }
-  }
-
-  const chosen = [];
-  for (const constraint of shuffle(negatives, rng).slice(0, 5)) chosen.push(constraint);
-  for (const constraint of shuffle(exclusions, rng).slice(0, 3)) chosen.push(constraint);
-  if (chosen.length < TESTIMONY_COUNT) {
-    const extra = shuffle([...negatives, ...exclusions], rng);
-    for (const constraint of extra) {
-      if (chosen.length >= TESTIMONY_COUNT) break;
-      if (chosen.some((entry) => clueKey([entry]) === clueKey([constraint]))) continue;
-      chosen.push(constraint);
-    }
-  }
-  return chosen.slice(0, TESTIMONY_COUNT);
-}
-
 function chooseDifficulty(seed, requested) {
   if (requested && DIFFICULTIES.includes(requested)) return requested;
   const rng = createRng((seed ^ 0x9e3779b9) >>> 0);
@@ -676,22 +626,6 @@ export function generatePuzzle({
       const metrics = metricsFor(model, evidence.map((clue) => clue.constraints));
       if (!matchesDifficulty(metrics, profile)) continue;
 
-      const testimonyConstraints = chooseTestimony(
-        theme,
-        solution,
-        culprit,
-        evidence,
-        worldRng,
-      );
-      if (testimonyConstraints.length !== TESTIMONY_COUNT) continue;
-      const testimony = testimonyConstraints.map((constraints, index) => ({
-        id: `t${index + 1}`,
-        kind: 'testimony',
-        number: index + 1,
-        text: renderClue(theme, [constraints]),
-        constraints: [constraints],
-      }));
-
       return {
         seed: actualSeed,
         difficulty: profile.id,
@@ -703,7 +637,6 @@ export function generatePuzzle({
         culprit,
         crime,
         evidence,
-        testimony,
         metrics,
         attempts: worldAttempt + 1,
       };
@@ -725,7 +658,7 @@ export function generateCaseData(options = {}) {
     categories: puzzle.categories,
     solution: puzzle.solution,
     crime: puzzle.crime,
-    clues: [...puzzle.evidence, ...puzzle.testimony],
+    clues: puzzle.evidence,
     difficulty: puzzle.difficulty,
     seed: puzzle.seed,
     theme: puzzle.theme,

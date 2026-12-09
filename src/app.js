@@ -22,10 +22,12 @@ import {
   createCase,
   evidenceCount,
   hasAllEvidence,
+  hasAllSuspects,
   isDeductionSolved,
   leadSummary,
   markCell,
   searchCell,
+  suspectCount,
 } from './engine/game.js';
 import { createBoard } from './ui/board.js';
 import { renderCaseFile } from './ui/case-file.js';
@@ -75,7 +77,7 @@ const resultTitle = document.getElementById('result-title');
 const resultText = document.getElementById('result-text');
 const resultEvidence = document.getElementById('result-evidence');
 const resultWarrants = document.getElementById('result-warrants');
-const resultAccused = document.getElementById('result-accused');
+const resultSuspects = document.getElementById('result-suspects');
 const resultHome = document.getElementById('result-home');
 const resultNew = document.getElementById('result-new');
 
@@ -340,15 +342,21 @@ function openSettings() {
 function renderGame({ focusIndex = null } = {}) {
   if (!state) return;
   const evidence = evidenceCount(state);
+  const suspects = suspectCount(state);
   const allEvidence = hasAllEvidence(state);
+  const allSuspects = hasAllSuspects(state);
   const solved = isDeductionSolved(state);
 
   caseTitle.textContent = state.caseData.title;
-  caseMeta.textContent = `Warrants ${state.warrants} · Evidence ${evidence}/${EVIDENCE_TARGET}`;
+  caseMeta.textContent = `Warrants ${state.warrants} · Evidence ${evidence}/${EVIDENCE_TARGET} · Suspects ${suspects}/5`;
 
-  if (allEvidence && solved) caseButton.textContent = 'Case file · Accuse';
-  else if (allEvidence) caseButton.textContent = 'Case file · Solve';
-  else caseButton.textContent = `Case file · ${evidence}/${EVIDENCE_TARGET}`;
+  if (allEvidence && allSuspects && solved) {
+    caseButton.textContent = 'Case file · Accuse';
+  } else if (allEvidence && allSuspects) {
+    caseButton.textContent = 'Case file · Solve';
+  } else {
+    caseButton.textContent = `Case file · ${evidence}/${EVIDENCE_TARGET} · ${suspects}/5`;
+  }
   caseButton.disabled = state.phase !== PHASE.PLAYING;
 
   board.render(state, { focusIndex });
@@ -480,12 +488,6 @@ function requestRestart() {
   });
 }
 
-function appendWarrantWarning() {
-  if (state.warrants <= 0 && !hasAllEvidence(state)) {
-    setLog(`${lastMessage} No warrants left for further searches.`);
-  }
-}
-
 function handleBoardActivate(index, action) {
   if (!state || state.phase !== PHASE.PLAYING) return;
 
@@ -517,7 +519,11 @@ function handleBoardActivate(index, action) {
   const event = searchCell(state, index);
   if (event.type === 'no-warrants') {
     playCue(CUE.locked);
-    setLog('No warrants. Accuse from the Case File.');
+    setLog(
+      hasAllEvidence(state) && hasAllSuspects(state)
+        ? 'No warrants left. Open the Case File and solve the deduction.'
+        : 'No warrants. The case can no longer be closed.',
+    );
     renderGame({ focusIndex: index });
     return;
   }
@@ -525,21 +531,28 @@ function handleBoardActivate(index, action) {
     setLog('Already open.');
     return;
   }
-  if (event.type === 'clue') {
-    playCue(event.testimony ? CUE.flavor : CUE.clue);
-    if (event.allEvidence) {
-      setLog('All six evidence pieces found. Open the Case File and accuse.');
-    } else if (event.testimony) {
-      const ruledOut = Array.isArray(event.leadRemoved)
-        ? event.leadRemoved.length
-        : 0;
-      setLog(
-        ruledOut > 0
-          ? `Testimony · ${ruledOut} ${
-              ruledOut === 1 ? 'room' : 'rooms'
-            } ruled out${leadSuffix()}.`
-          : `Testimony recorded${leadSuffix()}.`,
-      );
+  if (event.type === 'lost') {
+    playCue(CUE.lose);
+    renderGame();
+    showResult();
+    return;
+  }
+  if (event.type === 'suspect') {
+    playCue(CUE.clue);
+    const suspect = state.caseData.suspects.find(
+      (entry) => entry.name === event.suspect,
+    );
+    setLog(
+      `Suspect found · ${event.suspect}${
+        suspect ? `, ${suspect.role}` : ''
+      } · Suspects ${event.suspects}/5${leadSuffix()}.`,
+    );
+  } else if (event.type === 'clue') {
+    playCue(CUE.clue);
+    if (event.allEvidence && hasAllSuspects(state)) {
+      setLog('All evidence and suspects found. Solve the deduction, then accuse.');
+    } else if (event.allEvidence) {
+      setLog('All six evidence pieces found. Find the remaining suspects.');
     } else {
       setLog(`Evidence ${event.evidence}/6 · +1 warrant${leadSuffix()}.`);
     }
@@ -549,7 +562,6 @@ function handleBoardActivate(index, action) {
   }
 
   persist();
-  appendWarrantWarning();
   renderGame({ focusIndex: index });
 }
 
@@ -574,7 +586,9 @@ function openCaseFile() {
         setLog(
           event.reason === 'deduction'
             ? 'Accusation locked · solve the deduction.'
-            : `Accuse locked · ${event.needed} more evidence.`,
+            : event.reason === 'suspects'
+              ? `Accuse locked · ${event.needed} more suspects.`
+              : `Accuse locked · ${event.needed} more evidence.`,
         );
         return;
       }
@@ -610,7 +624,7 @@ function showResult() {
   resultText.textContent = result.text;
   resultEvidence.textContent = `${evidenceCount(state)}/${EVIDENCE_TARGET}`;
   resultWarrants.textContent = String(state.warrants);
-  resultAccused.textContent = result.accused;
+  resultSuspects.textContent = `${suspectCount(state)}/5`;
   resultDialog.showModal();
   resultTitle.focus({ preventScroll: true });
   updateAmbient();
@@ -628,15 +642,15 @@ function openInfo(title, html) {
 function howToHtml() {
   return [
     '<h3>Follow the Lead</h3>',
-    '<p>A <strong>3×3 sector</strong> is marked as the current Lead. One room inside hides the next evidence. Search highlighted rooms to find it.</p>',
+    '<p>A <strong>3×3 sector</strong> is marked as the current Lead. One room inside hides the next evidence clue or suspect. Search highlighted rooms to find it.</p>',
     '<h3>Read the room</h3>',
     '<p>Tap a hidden room once to mark it. Tap a marked room to search it. Hold a mark, right-click, or press Delete to clear it. A number in an open room counts clues in its eight neighbouring rooms.</p>',
-    '<h3>Testimony</h3>',
-    '<p>A witness statement rules out its row inside the sector — 9 rooms, then 6, then 3. Testimony restores 1 warrant. Empty rooms spend 1 warrant.</p>',
+    '<h3>Find everyone</h3>',
+    '<p>Find all six evidence and all five suspects. Each evidence clue and each suspect restores 1 warrant; empty rooms spend 1. If warrants reach 0 before everything is found, the case is lost.</p>',
     '<h3>Deduction</h3>',
-    '<p>Each case has three categories with five values each. Assign one value per category to every suspect; every value is used once. Six evidence clues describe relations between suspects and values. The crime fact gives the culprit\'s three values.</p>',
+    '<p>Each case has three categories with five values each. Once all five suspects are found, assign one value per category to every suspect; every value is used once. Six evidence clues describe relations between suspects and values. The crime fact gives the culprit\'s three values.</p>',
     '<h3>Accuse</h3>',
-    '<p>Open the Case File, fill the deduction grid and press <strong>Check deduction</strong>. Accusations unlock only at <strong>6/6 evidence</strong> and a solved grid. A wrong accusation ends the case.</p>',
+    '<p>Open the Case File, fill the deduction grid and press <strong>Check deduction</strong>. Accusations unlock only at <strong>6/6 evidence, 5/5 suspects</strong> and a solved grid. A wrong accusation ends the case.</p>',
     '<h3>Saved cases</h3>',
     '<p>Your current case is saved on this device after every mark and search. Leave to Home and press <strong>Play</strong> to resume it.</p>',
   ].join('');
@@ -850,6 +864,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     setTheme: (theme) => setPref({ theme }),
     getPrefs: () => ({ ...prefs }),
     getLead: () => leadSummary(state),
+    getSuspects: () => suspectCount(state),
     search: (index) => handleBoardActivate(index, 'search'),
     render: () => renderGame(),
     fillEvidence() {
@@ -862,10 +877,6 @@ if (new URLSearchParams(location.search).has('debug')) {
         ) {
           state.caseData.found.push(cell.clue);
         }
-      }
-      if (hasAllEvidence(state)) {
-        state.caseData.lead = null;
-        setLog('All six evidence pieces found. Open the Case File and accuse.');
       }
       renderGame();
     },

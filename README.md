@@ -4,8 +4,8 @@ A quiet case. Clues, suspects and warrants, worked through by hand. Read the
 room, spend warrants, and name the person who did it.
 
 - Play: <https://mistourr-app.github.io/closing-argument/>
-- Version: 1.3.0
-- Build: 66b97932cf
+- Version: 1.4.0
+- Build: 104c4d7104
 - Design system: Quiet Grid 0.4.6
 
 This repository contains the deploy artifact only. The source lives in the
