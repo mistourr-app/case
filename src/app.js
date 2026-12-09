@@ -863,6 +863,10 @@ if (new URLSearchParams(location.search).has('debug')) {
           state.caseData.found.push(cell.clue);
         }
       }
+      if (hasAllEvidence(state)) {
+        state.caseData.lead = null;
+        setLog('All six evidence pieces found. Open the Case File and accuse.');
+      }
       renderGame();
     },
   };

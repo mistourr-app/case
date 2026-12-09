@@ -283,3 +283,18 @@
     min-width: 76px;
   }
 }
+
+@media (max-width: 320px) {
+  /* Keep the three grid columns readable at 280 rather than losing another
+     character to the native select chrome. Full option labels remain in the
+     dropdown; only the closed control tightens. */
+  .case__grid-row {
+    grid-template-columns: minmax(52px, 0.8fr) repeat(3, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .case__select {
+    padding: 0 2px;
+    font-size: 10px;
+  }
+}

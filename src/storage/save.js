@@ -1,8 +1,10 @@
 import { migrateCase } from '../engine/game.js';
 
 const SAVE_KEY = 'closing-argument.save.v1';
-const SAVE_VERSION = 4;
-const ACCEPTED_VERSIONS = new Set([SAVE_VERSION]);
+const SAVE_VERSION = 5;
+// v4 cases are still fully playable; migration only adds the generated-case
+// metadata (seed / difficulty / metrics). Older 3-trait saves are discarded.
+const ACCEPTED_VERSIONS = new Set([4, SAVE_VERSION]);
 
 function storageOrNull(storage) {
   if (storage) return storage;
@@ -135,6 +137,19 @@ function validCaseData(caseData, cellCount) {
     return false;
   }
   if (!validLead(caseData.lead, cellCount)) return false;
+  if (
+    caseData.difficulty !== undefined &&
+    !['easy', 'medium', 'hard', 'legacy'].includes(caseData.difficulty)
+  ) {
+    return false;
+  }
+  if (
+    caseData.seed !== undefined &&
+    caseData.seed !== null &&
+    !Number.isInteger(caseData.seed)
+  ) {
+    return false;
+  }
   return Number.isInteger(caseData.totalClues) && caseData.totalClues > 0;
 }
 

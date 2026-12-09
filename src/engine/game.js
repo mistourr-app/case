@@ -3,13 +3,13 @@ import {
   PHASE,
   START_WARRANTS,
 } from './constants.js';
-import { CASE_TEMPLATES } from './cases.js';
+import { generateCaseData } from './generator.js';
 import {
   crimeCulprit,
   gridMatchesSolution,
   isGridComplete,
 } from './deduction.js';
-import { randomInt } from './rng.js';
+import { createRng, randomInt } from './rng.js';
 
 const SECTOR_SIZE = 3;
 
@@ -273,6 +273,15 @@ export function migrateCase(state, { rng = Math.random } = {}) {
   if (!state?.caseData) return state;
   if (!Array.isArray(state.caseData.found)) state.caseData.found = [];
 
+  // v4 cases predate generated puzzles. They remain playable, but carry no
+  // seed/metrics; mark them explicitly rather than pretending they are
+  // generated content.
+  if (state.caseData.difficulty === undefined) state.caseData.difficulty = 'legacy';
+  if (state.caseData.seed === undefined) state.caseData.seed = null;
+  if (state.caseData.theme === undefined) state.caseData.theme = null;
+  if (state.caseData.metrics === undefined) state.caseData.metrics = null;
+  if (state.caseData.puzzle === undefined) state.caseData.puzzle = null;
+
   for (const cell of state.cells || []) {
     if (cell?.clue?.kind === 'flavor') cell.clue.kind = 'testimony';
   }
@@ -317,34 +326,47 @@ export function migrateCase(state, { rng = Math.random } = {}) {
 export function createCase({
   cols,
   rows,
-  rng = Math.random,
+  rng = null,
+  seed = null,
+  difficulty = 'mixed',
   templateIndex = null,
+  themeIndex = null,
 } = {}) {
   if (!Number.isInteger(cols) || cols < 4) throw new Error('cols must be an integer >= 4');
   if (!Number.isInteger(rows) || rows < 4) throw new Error('rows must be an integer >= 4');
 
-  const template =
-    CASE_TEMPLATES[
-      templateIndex === null
-        ? randomInt(rng, CASE_TEMPLATES.length)
-        : ((templateIndex % CASE_TEMPLATES.length) + CASE_TEMPLATES.length) %
-          CASE_TEMPLATES.length
-    ];
+  // Placement has its own stream. When a seed is supplied without an rng, the
+  // board layout still has to be reproducible, so derive a stable placement
+  // stream from the same seed.
+  const placementRng =
+    rng ||
+    (Number.isInteger(seed) ? createRng((seed ^ 0x51ed270b) >>> 0) : Math.random);
+  const selectedTheme = themeIndex === null ? templateIndex : themeIndex;
+  const generated = generateCaseData({
+    seed: Number.isInteger(seed) ? seed >>> 0 : undefined,
+    rng: placementRng,
+    difficulty,
+    themeIndex: selectedTheme,
+  });
 
   const total = cols * rows;
   const cells = Array.from({ length: total }, blankCell);
 
-  const clues = template.clues.map((clue) => ({
+  const clues = generated.clues.map((clue) => ({
     ...clue,
-    constraints: clue.constraints.map((constraint) => ({ ...constraint })),
+    constraints: clue.constraints.map((constraint) => ({
+      ...constraint,
+      ...(constraint.a ? { a: { ...constraint.a } } : {}),
+      ...(constraint.b ? { b: { ...constraint.b } } : {}),
+    })),
   }));
   const evidencePool = clues.filter((clue) => clue.kind === 'evidence');
   const testimonyPool = clues.filter((clue) => clue.kind === 'testimony');
 
-  const sceneClue = evidencePool[randomInt(rng, evidencePool.length)];
+  const sceneClue = evidencePool[randomInt(placementRng, evidencePool.length)];
   const remainingEvidence = evidencePool.filter((clue) => clue !== sceneClue);
 
-  const sceneIndex = randomInt(rng, total);
+  const sceneIndex = randomInt(placementRng, total);
   const sceneCell = cells[sceneIndex];
   sceneCell.type = 'scene';
   sceneCell.revealed = true;
@@ -360,7 +382,7 @@ export function createCase({
     if (available.length === 0) {
       available = open.filter((index) => !used.has(index));
     }
-    const index = available[randomInt(rng, available.length)];
+    const index = available[randomInt(placementRng, available.length)];
     used.add(index);
     return index;
   }
@@ -391,7 +413,7 @@ export function createCase({
       (index) => !used.has(index) && distance(index, spot) <= 2,
     );
     if (pool.length === 0) continue;
-    const index = pool[randomInt(rng, pool.length)];
+    const index = pool[randomInt(placementRng, pool.length)];
     used.add(index);
     const cell = cells[index];
     cell.type = 'clue';
@@ -417,22 +439,22 @@ export function createCase({
     result: null,
     warrants: START_WARRANTS,
     caseData: {
-      title: template.title,
-      suspects: template.suspects.map((suspect) => ({ ...suspect })),
-      culprit: template.culprit,
-      categories: template.categories.map((category) => ({
+      title: generated.title,
+      suspects: generated.suspects.map((suspect) => ({ ...suspect })),
+      culprit: generated.culprit,
+      categories: generated.categories.map((category) => ({
         ...category,
         values: [...category.values],
       })),
-      solution: template.solution.map((row) => ({ ...row })),
-      crime: { ...template.crime },
+      solution: generated.solution.map((row) => ({ ...row })),
+      crime: { ...generated.crime },
       clues,
       deduction: {
         assignments: Object.fromEntries(
-          template.suspects.map((suspect) => [
+          generated.suspects.map((suspect) => [
             suspect.name,
             Object.fromEntries(
-              template.categories.map((category) => [category.key, '']),
+              generated.categories.map((category) => [category.key, '']),
             ),
           ]),
         ),
@@ -440,11 +462,16 @@ export function createCase({
       },
       found: [sceneClue],
       totalClues: clues.length,
+      difficulty: generated.difficulty,
+      seed: generated.seed,
+      theme: generated.theme,
+      metrics: generated.metrics,
+      puzzle: generated.puzzle,
     },
   };
 
   computeNumbers(state);
-  generateLead(state, rng);
+  generateLead(state, placementRng);
   return state;
 }
 
