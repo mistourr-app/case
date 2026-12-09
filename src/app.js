@@ -664,18 +664,20 @@ function openInfo(title, html) {
 
 function howToHtml() {
   return [
-    '<h3>Follow the Lead</h3>',
-    '<p>A <strong>3×3 sector</strong> is marked as the current Lead. One room inside hides the next evidence clue or suspect. Search highlighted rooms to find it.</p>',
-    '<h3>Read the room</h3>',
-    '<p>Tap a hidden room once to mark it. Tap a marked room to search it. Hold a mark, right-click, or press Delete to clear it. A number in an open room counts the evidence clues and suspects in its eight neighbouring rooms.</p>',
+    '<h3>Search the board</h3>',
+    '<p>The case is a 5×5 board with six evidence clues and five suspects hidden among empty rooms. Tap a hidden room once to mark it, tap a marked room to search it, and hold, right-click or press Delete to clear the mark.</p>',
+    '<h3>Read the numbers</h3>',
+    '<p>A number in an open room counts the evidence clues and suspects in its eight neighbouring rooms. A 0 means nothing nearby.</p>',
+    '<h3>Warrants</h3>',
+    '<p>You start with 5 warrants. Finding evidence or a suspect returns 1; an empty room spends 1. If warrants reach 0 before all eleven are found, the case is lost.</p>',
     '<h3>Find everyone</h3>',
-    '<p>Find all six evidence and all five suspects. Each evidence clue and each suspect restores 1 warrant; empty rooms spend 1. If warrants reach 0 before everything is found, the case is lost.</p>',
+    '<p>Find all six evidence clues and all five suspects.</p>',
     '<h3>Deduction</h3>',
-    '<p>Each case has three categories with five values each. Once all five suspects are found, assign one value per category to every suspect; every value is used once. Six evidence clues describe relations between suspects and values. The crime fact gives the culprit\'s three values.</p>',
+    '<p>The Case File opens once all six evidence and five suspects are found. It holds three categories with five values each. The grid is optional — fill it in if it helps. The crime fact gives the culprit\'s three values.</p>',
     '<h3>Accuse</h3>',
-    '<p>Find all six evidence and five suspects to unlock the Case File. Once it opens, you may accuse any suspect without solving the deduction. A wrong accusation ends the case.</p>',
+    '<p>With the Case File open you may accuse any suspect without filling the grid. A wrong accusation ends the case.</p>',
     '<h3>Saved cases</h3>',
-    '<p>Your current case is saved on this device after every mark and search. Leave to Home and press <strong>Play</strong> to resume it.</p>',
+    '<p>Your case is saved on this device. <strong>Continue</strong> resumes the saved case; <strong>Play</strong> starts a new one.</p>',
   ].join('');
 }
 
