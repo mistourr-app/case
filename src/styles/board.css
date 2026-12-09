@@ -52,6 +52,7 @@
 }
 
 .cell__avatar {
+  display: block;
   width: 18px;
   height: 18px;
   color: inherit;
@@ -61,21 +62,16 @@
 .game__board .cell-badge {
   display: grid;
   place-items: center;
-  min-width: 15px;
-  height: 14px;
-  padding: 0 2px;
+  min-width: 13px;
+  height: 12px;
+  padding: 0 1px;
   overflow: hidden;
   border: 1px solid var(--ds-text-primary);
   background: var(--ds-bg-canvas);
   color: var(--ds-text-primary);
-  font-size: var(--ds-font-size-xs);
+  font-size: 9px;
   line-height: 1;
   pointer-events: none;
-}
-
-.game__board .has-corner .cell__icon,
-.game__board .has-corner .cell__avatar {
-  transform: translate(3px, 3px);
 }
 
 .cell__monogram {
@@ -92,6 +88,7 @@
 }
 
 .cell__icon {
+  display: block;
   width: 16px;
   height: 16px;
 }
@@ -117,9 +114,9 @@
   }
 
   .game__board .cell-badge {
-    min-width: 12px;
-    height: 11px;
+    min-width: 11px;
+    height: 10px;
     padding: 0 1px;
-    font-size: 9px;
+    font-size: 8px;
   }
 }
