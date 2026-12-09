@@ -74,10 +74,16 @@
   color: var(--ds-text-muted);
 }
 
+.case__slot-icon--found {
+  border-color: transparent;
+  background: var(--ds-accent-primary);
+  color: var(--ds-accent-ink);
+}
+
 .case__slot-avatar {
   width: 18px;
   height: 18px;
-  color: var(--ds-accent-primary);
+  color: inherit;
 }
 
 .case__slot-monogram {

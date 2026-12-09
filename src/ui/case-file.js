@@ -101,6 +101,7 @@ export function renderCaseFile(
     const row = element('div', 'case__suspect');
     const icon = element('span', 'case__slot-icon');
     if (found) {
+      icon.classList.add('case__slot-icon--found');
       icon.appendChild(
         createSuspectAvatar('case__slot-avatar'),
       );
