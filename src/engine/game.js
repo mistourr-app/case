@@ -79,7 +79,7 @@ function computeNumbers(state) {
     const cell = state.cells[index];
     if (cell.type !== 'empty') continue;
     cell.number = neighbors(state, index).filter((neighbor) =>
-      isClueCell(state.cells[neighbor]),
+      isSpecialCell(state.cells[neighbor]),
     ).length;
   }
 }
@@ -214,6 +214,9 @@ export function migrateCase(state, { rng = Math.random } = {}) {
   if (!Array.isArray(state.caseData.foundSuspects)) {
     state.caseData.foundSuspects = [];
   }
+
+  // Numbers now count suspects as well as evidence; recompute for old saves.
+  if (Array.isArray(state.cells)) computeNumbers(state);
 
   const lead = state.caseData.lead;
   const targetCell = Number.isInteger(lead?.target)
@@ -548,7 +551,7 @@ export function searchCell(state, index, rng = Math.random) {
     cause: result ? 'warrants' : null,
     result,
     number: cell.number,
-    noun: cell.number === 1 ? 'clue' : 'clues',
+    noun: cell.number === 1 ? 'find' : 'finds',
     leadRemoved: removed,
     evidence: evidenceCount(state),
     suspects: suspectCount(state),

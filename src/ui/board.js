@@ -43,7 +43,7 @@ export function createBoard({ mount, onActivate, onClearMark }) {
     }
     if (cell.number === null) return `${label}, open room`;
     return `${label}, open room, ${cell.number} ${
-      cell.number === 1 ? 'clue' : 'clues'
+      cell.number === 1 ? 'find' : 'finds'
     } nearby`;
   }
 

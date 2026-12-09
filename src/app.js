@@ -659,7 +659,7 @@ function howToHtml() {
     '<h3>Follow the Lead</h3>',
     '<p>A <strong>3×3 sector</strong> is marked as the current Lead. One room inside hides the next evidence clue or suspect. Search highlighted rooms to find it.</p>',
     '<h3>Read the room</h3>',
-    '<p>Tap a hidden room once to mark it. Tap a marked room to search it. Hold a mark, right-click, or press Delete to clear it. A number in an open room counts clues in its eight neighbouring rooms.</p>',
+    '<p>Tap a hidden room once to mark it. Tap a marked room to search it. Hold a mark, right-click, or press Delete to clear it. A number in an open room counts the evidence clues and suspects in its eight neighbouring rooms.</p>',
     '<h3>Find everyone</h3>',
     '<p>Find all six evidence and all five suspects. Each evidence clue and each suspect restores 1 warrant; empty rooms spend 1. If warrants reach 0 before everything is found, the case is lost.</p>',
     '<h3>Deduction</h3>',
