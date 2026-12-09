@@ -14,7 +14,7 @@ export function createBoard({ mount, onActivate, onClearMark }) {
   let pressTimer = null;
   let pressPoint = null;
   let suppressClick = false;
-  let tinyMode = false;
+  let numberMode = false;
 
   function badgeLabel(cell) {
     const value = foundBadgeValue(cell);
@@ -43,8 +43,8 @@ export function createBoard({ mount, onActivate, onClearMark }) {
     button.appendChild(corner);
   }
 
-  function appendTinyFound(button, cell) {
-    if (!tinyMode) return false;
+  function appendNumbersFirst(button, cell) {
+    if (!numberMode) return false;
     const value = foundBadgeValue(cell);
     if (value === null) return false;
     const number = document.createElement('span');
@@ -100,7 +100,7 @@ export function createBoard({ mount, onActivate, onClearMark }) {
 
     if (!cell.revealed) {
       button.classList.add('is-hidden');
-      if (!tinyMode && state.caseData?.lead?.candidates?.includes(index)) {
+      if (!numberMode && state.caseData?.lead?.candidates?.includes(index)) {
         button.classList.add('is-lead');
       }
       if (cell.marked) button.classList.add('is-marked');
@@ -111,7 +111,7 @@ export function createBoard({ mount, onActivate, onClearMark }) {
 
     if (cell.type === 'suspect') {
       button.classList.add('is-suspect');
-      if (!appendTinyFound(button, cell)) {
+      if (!appendNumbersFirst(button, cell)) {
         button.appendChild(createSuspectAvatar('cell__avatar'));
         appendFoundBadge(button, cell);
       }
@@ -121,7 +121,7 @@ export function createBoard({ mount, onActivate, onClearMark }) {
     if (cell.type === 'scene' || cell.type === 'clue') {
       button.classList.add('is-clue');
       if (cell.type === 'scene') button.classList.add('is-scene');
-      if (!appendTinyFound(button, cell)) {
+      if (!appendNumbersFirst(button, cell)) {
         button.appendChild(createSearchIcon());
         appendFoundBadge(button, cell);
       }
@@ -135,8 +135,8 @@ export function createBoard({ mount, onActivate, onClearMark }) {
 
   function render(next, { focusIndex = null } = {}) {
     state = next;
-    tinyMode = levelForState(state).id === 'tiny';
-    mount.classList.toggle('is-tiny', tinyMode);
+    numberMode = Boolean(levelForState(state).numbersFirst);
+    mount.classList.toggle('is-numbers-first', numberMode);
     mount.style.setProperty('--ds-grid-cols', String(state.cols));
     mount.style.setProperty('--ds-grid-rows', String(state.rows));
     mount.style.setProperty('--ds-grid-aspect', `${state.cols} / ${state.rows}`);

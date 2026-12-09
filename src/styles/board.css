@@ -74,13 +74,13 @@
 }
 
 /* Tiny swaps the centre number and the corner icon; give that icon room. */
-.game__board .ds-grid.is-tiny .cell-badge {
+.game__board .ds-grid.is-numbers-first .cell-badge {
   min-width: 18px;
   height: 18px;
   padding: 0;
 }
 
-.game__board .ds-grid.is-tiny .cell-badge__icon {
+.game__board .ds-grid.is-numbers-first .cell-badge__icon {
   width: 12px;
   height: 12px;
 }
@@ -152,12 +152,12 @@
     height: 8px;
   }
 
-  .game__board .ds-grid.is-tiny .cell-badge {
+  .game__board .ds-grid.is-numbers-first .cell-badge {
     min-width: 16px;
     height: 16px;
   }
 
-  .game__board .ds-grid.is-tiny .cell-badge__icon {
+  .game__board .ds-grid.is-numbers-first .cell-badge__icon {
     width: 11px;
     height: 11px;
   }
