@@ -42,6 +42,9 @@ const homeContinueMeta = document.getElementById('home-continue-meta');
 const homeCompact = document.getElementById('home-compact');
 const homeCompactLabel = document.getElementById('home-compact-label');
 const homeCompactMeta = document.getElementById('home-compact-meta');
+const homeTiny = document.getElementById('home-tiny');
+const homeTinyLabel = document.getElementById('home-tiny-label');
+const homeTinyMeta = document.getElementById('home-tiny-meta');
 const homeStandardLabel = document.getElementById('home-standard-label');
 const homeStandardMeta = document.getElementById('home-standard-meta');
 const homeHow = document.getElementById('home-how');
@@ -192,6 +195,7 @@ function refreshHome() {
   const levelRows = [
     { button: homePlay, label: homeStandardLabel, meta: homeStandardMeta, level: model.levels[0] },
     { button: homeCompact, label: homeCompactLabel, meta: homeCompactMeta, level: model.levels[1] },
+    { button: homeTiny, label: homeTinyLabel, meta: homeTinyMeta, level: model.levels[2] },
   ];
   for (const row of levelRows) {
     if (!row.button || !row.level) continue;
@@ -730,6 +734,10 @@ function handleHomeCompact() {
   requestNewCase(CASE_LEVELS[1], homeCompact);
 }
 
+function handleHomeTiny() {
+  requestNewCase(CASE_LEVELS[2], homeTiny);
+}
+
 function handleHomeContinue() {
   if (loadCase()) {
     resumeCase();
@@ -743,6 +751,7 @@ root.addEventListener('keydown', () => feedback.unlock());
 
 homePlay.addEventListener('click', handleHomePlay);
 homeCompact.addEventListener('click', handleHomeCompact);
+homeTiny.addEventListener('click', handleHomeTiny);
 homeContinue?.addEventListener('click', handleHomeContinue);
 homeHow.addEventListener('click', () => openInfo('How to play', howToHtml()));
 homeSettings.addEventListener('click', openSettings);

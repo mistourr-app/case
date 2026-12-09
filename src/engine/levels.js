@@ -17,6 +17,13 @@ export const CASE_LEVELS = Object.freeze([
     rows: 8,
     warrants: 8,
   },
+  {
+    id: 'tiny',
+    label: 'Tiny',
+    cols: 6,
+    rows: 6,
+    warrants: 6,
+  },
 ]);
 
 export const DEFAULT_LEVEL = CASE_LEVELS[0];
