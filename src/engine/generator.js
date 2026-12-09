@@ -575,7 +575,7 @@ function chooseDifficulty(seed, requested) {
  * explicit and bounded: `maxThemes * maxWorlds` worlds, never a hang.
  */
 export function generatePuzzle({
-  seed = 1,
+  seed = null,
   difficulty = 'mixed',
   themeIndex = null,
   evidenceCount = EVIDENCE_COUNT,

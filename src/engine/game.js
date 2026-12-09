@@ -286,15 +286,18 @@ export function createCase({
     throw new Error('warrants must be an integer >= 0');
   }
 
-  // Placement has its own stream. When a seed is supplied without an rng, the
-  // board layout still has to be reproducible, so derive a stable placement
-  // stream from the same seed.
-  const placementRng =
-    rng ||
-    (Number.isInteger(seed) ? createRng((seed ^ 0x51ed270b) >>> 0) : Math.random);
+  // Resolve the case seed once. Without an explicit seed the random stream is
+  // sampled exactly once, so content and board placement share one reproducible
+  // case identity. Explicit seeds stay deterministic.
+  const actualSeed = Number.isInteger(seed)
+    ? seed >>> 0
+    : Math.floor((rng ? rng() : Math.random()) * 0xffffffff) >>> 0;
+  // Placement has its own stream. Without a supplied rng, derive a stable
+  // placement stream from the resolved seed.
+  const placementRng = rng || createRng((actualSeed ^ 0x51ed270b) >>> 0);
   const selectedTheme = themeIndex === null ? templateIndex : themeIndex;
   const generated = generateCaseData({
-    seed: Number.isInteger(seed) ? seed >>> 0 : undefined,
+    seed: actualSeed,
     rng: placementRng,
     difficulty,
     themeIndex: selectedTheme,
