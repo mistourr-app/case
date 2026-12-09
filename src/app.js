@@ -40,7 +40,6 @@ const homeContinue = document.getElementById('home-continue');
 const homeContinueLabel = document.getElementById('home-continue-label');
 const homeContinueMeta = document.getElementById('home-continue-meta');
 const homeLevelLabel = document.getElementById('home-level-label');
-const homeLevelMeta = document.getElementById('home-level-meta');
 const homeHow = document.getElementById('home-how');
 const homeSettings = document.getElementById('home-settings');
 const caseWarrants = document.getElementById('case-warrants');
@@ -190,13 +189,12 @@ function refreshHome() {
   homeContinue.hidden = !model.continue;
 
   const levelRows = [
-    { button: homePlay, label: homeLevelLabel, meta: homeLevelMeta, level: model.levels[0] },
+    { button: homePlay, label: homeLevelLabel, level: model.levels[0] },
   ];
   for (const row of levelRows) {
     if (!row.button || !row.level) continue;
     row.button.classList.toggle('ds-home__row--primary', row.level.primary);
     row.label.textContent = row.level.label;
-    row.meta.textContent = row.level.meta;
     row.button.setAttribute('aria-label', row.level.ariaLabel);
   }
 

@@ -1,6 +1,6 @@
 import { EVIDENCE_TARGET } from '../engine/constants.js';
 import { evidenceCount, suspectCount } from '../engine/game.js';
-import { CASE_LEVELS, levelMeta } from '../engine/levels.js';
+import { CASE_LEVELS } from '../engine/levels.js';
 
 /**
  * Pure view model for Home. A saved, playing case shows `00 Continue` as the
@@ -13,7 +13,7 @@ export function homeModel(savedGame) {
     id: level.id,
     index: String(position + 1).padStart(2, '0'),
     label: level.label,
-    meta: levelMeta(level),
+    meta: '',
     primary: !hasSave && position === 0,
     ariaLabel: `Start ${level.label} case, ${level.cols} by ${level.rows}, ${level.warrants} warrants`,
   }));

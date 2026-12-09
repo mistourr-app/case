@@ -5,7 +5,7 @@
 export const CASE_LEVELS = Object.freeze([
   {
     id: 'micro',
-    label: 'Micro',
+    label: 'Play',
     cols: 5,
     rows: 5,
     warrants: 5,
