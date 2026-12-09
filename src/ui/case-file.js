@@ -69,12 +69,10 @@ export function renderCaseFile(
     ),
   );
 
-  const introText = canDeduce
-    ? 'All evidence and suspects are in. The deduction grid is unlocked; accuse whenever you are ready. A wrong accusation ends the case.'
-    : `Find six evidence and five suspects to unlock the deduction. You may accuse any suspect at any time; a wrong accusation ends the case. ${
-        gateEvidence ? '' : `Evidence ${evidence}/6. `
-      }${gateSuspects ? '' : `Suspects ${suspectsFound}/5.`}`;
-  body.appendChild(element('p', 'case__intro', introText));
+  const description =
+    state.caseData.description ||
+    'Five people, one room, and a version of events that does not quite fit.';
+  body.appendChild(element('p', 'case__description', description));
 
   /* ------------------------------------------------------------ evidence --- */
 

@@ -32,6 +32,8 @@ export const CASE_THEMES = Object.freeze([
   {
     id: 'red-room',
     titles: ['The Red Room', 'A Key in the Garden', 'Nine Thirty'],
+    description:
+      'The house was supposed to be empty by nine. A door stood open, a glass had moved, and five people remember the evening differently.',
     suspects: [
       { name: 'Vera', role: 'doctor' },
       { name: 'Miles', role: 'gardener' },
@@ -85,6 +87,8 @@ export const CASE_THEMES = Object.freeze([
   {
     id: 'blue-garden',
     titles: ['The Blue Garden', 'Shears at the Gate', 'Before the Rain'],
+    description:
+      'Rain kept the house shut all evening. By morning the garden was disturbed, the gate was wet, and five people told five different stories.',
     suspects: [
       { name: 'Iris', role: 'gardener' },
       { name: 'Theo', role: 'driver' },
@@ -138,6 +142,8 @@ export const CASE_THEMES = Object.freeze([
   {
     id: 'green-hour',
     titles: ['The Green Hour', 'A Clock Wound Twice', 'The Quiet Kitchen'],
+    description:
+      'The clocks in the house disagree by minutes. The kitchen still smells of tea, and five people were awake when it happened.',
     suspects: [
       { name: 'Ada', role: 'cook' },
       { name: 'Felix', role: 'doctor' },

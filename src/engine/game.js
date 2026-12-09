@@ -4,6 +4,7 @@ import {
   START_WARRANTS,
 } from './constants.js';
 import { generateCaseData } from './generator.js';
+import { themeById } from './themes.js';
 import {
   crimeCulprit,
   gridMatchesSolution,
@@ -210,6 +211,11 @@ export function migrateCase(state, { rng = Math.random } = {}) {
   if (state.caseData.theme === undefined) state.caseData.theme = null;
   if (state.caseData.metrics === undefined) state.caseData.metrics = null;
   if (state.caseData.puzzle === undefined) state.caseData.puzzle = null;
+  if (typeof state.caseData.description !== 'string' || !state.caseData.description) {
+    state.caseData.description =
+      themeById(state.caseData.theme)?.description ||
+      'Five people, one room, and a version of events that does not quite fit.';
+  }
 
   if (!Array.isArray(state.caseData.foundSuspects)) {
     state.caseData.foundSuspects = [];
@@ -340,6 +346,7 @@ export function createCase({
     warrants: START_WARRANTS,
     caseData: {
       title: generated.title,
+      description: generated.description,
       suspects: generated.suspects.map((suspect) => ({ ...suspect })),
       culprit: generated.culprit,
       categories: generated.categories.map((category) => ({

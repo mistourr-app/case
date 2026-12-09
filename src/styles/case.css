@@ -32,9 +32,10 @@
   line-height: var(--ds-font-line-text);
 }
 
-.case__intro {
+.case__description {
   margin: var(--ds-space-3) 0 0;
-  color: var(--ds-text-muted);
+  color: var(--ds-text-secondary);
+  font-family: var(--ds-font-family-document);
   font-size: var(--ds-font-size-md);
   line-height: var(--ds-font-line-text);
 }

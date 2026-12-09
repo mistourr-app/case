@@ -631,6 +631,7 @@ export function generatePuzzle({
         difficulty: profile.id,
         theme: theme.id,
         title: theme.titles[randomInt(worldRng, theme.titles.length)],
+        description: theme.description,
         suspects: theme.suspects.map((suspect) => ({ ...suspect })),
         categories: publicCategories(theme),
         solution,
@@ -653,6 +654,7 @@ export function generateCaseData(options = {}) {
   const puzzle = generatePuzzle(options);
   return {
     title: puzzle.title,
+    description: puzzle.description,
     suspects: puzzle.suspects,
     culprit: puzzle.culprit,
     categories: puzzle.categories,

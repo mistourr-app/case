@@ -10,7 +10,7 @@
 <meta name="application-name" content="A Quiet Case">
 <meta name="apple-mobile-web-app-title" content="A Quiet Case">
 <meta name="app-env" content="production">
-<meta name="app-build" content="02d5cb8fff">
+<meta name="app-build" content="bac95e721a">
 <script>
   /* A stale service worker can pair new HTML with old JS (or the reverse).
      If the deployed build differs, drop the game caches and reload once. */
@@ -124,7 +124,12 @@
   <section id="game-screen" class="screen screen--game game" hidden aria-label="Case board">
     <header class="game__top ds-appbar ds-appbar--ruled">
       <div class="ds-appbar__center">
-        <p id="case-meta" class="game__meta"></p>
+        <p class="game__stats">
+          <span class="game__stat">
+            <span class="game__stat-label">Warrants</span>
+            <span id="case-warrants" class="game__stat-value">50</span>
+          </span>
+        </p>
       </div>
       <div class="ds-appbar__end">
         <button id="game-pause" class="ds-icon-button" type="button" aria-label="Pause">
@@ -137,7 +142,19 @@
       <div id="board" class="ds-grid" data-ds-fit="fill" data-ds-separators="gap" role="group" aria-label="Room grid"></div>
     </div>
     <div class="game__actions">
-      <button id="case-button" class="ds-button ds-button--primary ds-button--block" type="button">Case file</button>
+      <button id="case-button" class="ds-button ds-button--block case-file-button" type="button" disabled aria-label="Case file locked">
+        <span class="case-file-button__stats">
+          <span class="game__stat">
+            <span class="game__stat-label">Evidence</span>
+            <span id="case-evidence" class="game__stat-value">1/6</span>
+          </span>
+          <span class="game__dot" aria-hidden="true">·</span>
+          <span class="game__stat">
+            <span class="game__stat-label">Suspects</span>
+            <span id="case-suspects" class="game__stat-value">0/5</span>
+          </span>
+        </span>
+      </button>
     </div>
   </section>
 </div>

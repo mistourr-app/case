@@ -42,7 +42,9 @@ const homeContinueLabel = document.getElementById('home-continue-label');
 const homeContinueMeta = document.getElementById('home-continue-meta');
 const homeHow = document.getElementById('home-how');
 const homeSettings = document.getElementById('home-settings');
-const caseMeta = document.getElementById('case-meta');
+const caseWarrants = document.getElementById('case-warrants');
+const caseEvidence = document.getElementById('case-evidence');
+const caseSuspects = document.getElementById('case-suspects');
 const gameLog = document.getElementById('game-log');
 const gamePause = document.getElementById('game-pause');
 const caseButton = document.getElementById('case-button');
@@ -359,13 +361,19 @@ function renderGame({ focusIndex = null } = {}) {
   const allEvidence = hasAllEvidence(state);
   const allSuspects = hasAllSuspects(state);
 
-  caseMeta.textContent = `Warrants ${state.warrants} · Evidence ${evidence}/${EVIDENCE_TARGET} · Suspects ${suspects}/5`;
+  caseWarrants.textContent = String(state.warrants);
+  caseEvidence.textContent = `${evidence}/${EVIDENCE_TARGET}`;
+  caseSuspects.textContent = `${suspects}/5`;
 
-  caseButton.textContent =
-    allEvidence && allSuspects
-      ? 'Case file · Accuse'
-      : `Case file · ${evidence}/${EVIDENCE_TARGET} · ${suspects}/5`;
-  caseButton.disabled = state.phase !== PHASE.PLAYING;
+  const ready = allEvidence && allSuspects && state.phase === PHASE.PLAYING;
+  caseButton.disabled = !ready;
+  caseButton.classList.toggle('is-ready', ready);
+  caseButton.setAttribute(
+    'aria-label',
+    ready
+      ? `Open case file, evidence ${evidence} of ${EVIDENCE_TARGET}, suspects ${suspects} of 5`
+      : `Case file locked, evidence ${evidence} of ${EVIDENCE_TARGET}, suspects ${suspects} of 5`,
+  );
 
   board.render(state, { focusIndex });
 }
@@ -409,8 +417,7 @@ function startCase() {
   closeAllDialogs();
   showScreen('game');
   boardMount.replaceChildren();
-  caseMeta.textContent = '';
-  caseButton.textContent = 'Case file';
+  caseButton.disabled = true;
   setLog(MARK_HINT);
 
   let launched = false;
@@ -442,7 +449,7 @@ function resumeCase() {
   setLog(leadHint());
   renderGame();
   updateAmbient();
-  caseButton.focus({ preventScroll: true });
+  gamePause.focus({ preventScroll: true });
 }
 
 /* -------------------------------------------------------------- pause --- */
@@ -557,7 +564,7 @@ function handleBoardActivate(index, action) {
   } else if (event.type === 'clue') {
     playCue(CUE.clue);
     if (event.allEvidence && hasAllSuspects(state)) {
-      setLog('All evidence and suspects found. The deduction is unlocked; accuse when ready.');
+      setLog('All evidence and suspects found. The Case File is unlocked; accuse when ready.');
     } else if (event.allEvidence) {
       setLog('All six evidence pieces found. Find the remaining suspects.');
     } else {
@@ -582,7 +589,14 @@ function handleClearMark(index) {
 }
 
 function openCaseFile() {
-  if (!state || state.phase !== PHASE.PLAYING) return;
+  if (
+    !state ||
+    state.phase !== PHASE.PLAYING ||
+    !hasAllEvidence(state) ||
+    !hasAllSuspects(state)
+  ) {
+    return;
+  }
   lastFocus = document.activeElement;
   playCue(CUE.caseOpen);
   renderCaseFile(caseDialog, state, {
@@ -640,7 +654,7 @@ function howToHtml() {
     '<h3>Deduction</h3>',
     '<p>Each case has three categories with five values each. Once all five suspects are found, assign one value per category to every suspect; every value is used once. Six evidence clues describe relations between suspects and values. The crime fact gives the culprit\'s three values.</p>',
     '<h3>Accuse</h3>',
-    '<p>Open the Case File and accuse any suspect at any time. A wrong accusation ends the case. The deduction grid is optional and unlocks when all six evidence and five suspects are found.</p>',
+    '<p>Find all six evidence and five suspects to unlock the Case File. Once it opens, you may accuse any suspect without solving the deduction. A wrong accusation ends the case.</p>',
     '<h3>Saved cases</h3>',
     '<p>Your current case is saved on this device after every mark and search. Leave to Home and press <strong>Play</strong> to resume it.</p>',
   ].join('');

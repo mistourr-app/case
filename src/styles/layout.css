@@ -32,16 +32,90 @@
   flex: 0 0 auto;
 }
 
-.game__meta {
+.game__stats {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ds-space-1);
+  min-width: 0;
   margin: 0;
+  white-space: nowrap;
+}
+
+.game__stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--ds-space-1);
+  min-width: 0;
+}
+
+.game__stat-label {
   color: var(--ds-text-muted);
-  font-family: var(--ds-font-family-mono);
+  font-family: var(--ds-font-family-ui);
   font-size: var(--ds-font-size-sm);
   font-weight: var(--ds-font-weight-medium);
+  line-height: var(--ds-font-line-heading);
+}
+
+.game__stat-value {
+  color: var(--ds-text-primary);
+  font-family: var(--ds-font-family-mono);
+  font-size: var(--ds-font-size-lg);
+  font-weight: var(--ds-font-weight-semibold);
   font-variant-numeric: tabular-nums;
   line-height: var(--ds-font-line-heading);
-  overflow-wrap: anywhere;
-  white-space: normal;
+}
+
+.game__dot {
+  color: var(--ds-text-muted);
+  font-family: var(--ds-font-family-ui);
+  font-size: var(--ds-font-size-sm);
+  line-height: var(--ds-font-line-heading);
+}
+
+/* Case File counter: muted until every evidence clue and suspect is found. */
+
+.case-file-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-height: var(--ds-layout-tap-min);
+  border: var(--ds-stroke-hair) solid var(--ds-border-line);
+  background: var(--ds-bg-sunken);
+  color: var(--ds-text-secondary);
+  cursor: default;
+  transition:
+    background-color var(--ds-motion-duration-base) var(--ds-motion-ease-out),
+    color var(--ds-motion-duration-base) var(--ds-motion-ease-out);
+}
+
+.case-file-button:disabled {
+  opacity: 1;
+}
+
+.case-file-button:not(:disabled) {
+  border-color: var(--ds-action-primary-bg);
+  background: var(--ds-action-primary-bg);
+  color: var(--ds-action-primary-fg);
+  cursor: pointer;
+}
+
+.case-file-button__stats {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--ds-space-2);
+  min-width: 0;
+}
+
+.case-file-button .game__stat-label,
+.case-file-button .game__dot {
+  color: inherit;
+  opacity: 0.72;
+}
+
+.case-file-button .game__stat-value {
+  color: inherit;
 }
 
 .game__log {
