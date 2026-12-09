@@ -5,7 +5,6 @@ import {
 } from './constants.js';
 import { generateCaseData } from './generator.js';
 import { themeById } from './themes.js';
-import { levelForState } from './levels.js';
 import {
   crimeCulprit,
   gridMatchesSolution,
@@ -224,7 +223,7 @@ export function migrateCase(state, { rng = Math.random } = {}) {
       'Five people, one room, and a version of events that does not quite fit.';
   }
   if (typeof state.caseData.leadEnabled !== 'boolean') {
-    state.caseData.leadEnabled = levelForState(state).lead !== false;
+    state.caseData.leadEnabled = true;
   }
   if (!state.caseData.leadEnabled) state.caseData.lead = null;
 

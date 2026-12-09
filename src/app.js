@@ -39,17 +39,8 @@ const homePlay = document.getElementById('home-play');
 const homeContinue = document.getElementById('home-continue');
 const homeContinueLabel = document.getElementById('home-continue-label');
 const homeContinueMeta = document.getElementById('home-continue-meta');
-const homeCompact = document.getElementById('home-compact');
-const homeCompactLabel = document.getElementById('home-compact-label');
-const homeCompactMeta = document.getElementById('home-compact-meta');
-const homeTiny = document.getElementById('home-tiny');
-const homeTinyLabel = document.getElementById('home-tiny-label');
-const homeTinyMeta = document.getElementById('home-tiny-meta');
-const homeMicro = document.getElementById('home-micro');
-const homeMicroLabel = document.getElementById('home-micro-label');
-const homeMicroMeta = document.getElementById('home-micro-meta');
-const homeStandardLabel = document.getElementById('home-standard-label');
-const homeStandardMeta = document.getElementById('home-standard-meta');
+const homeLevelLabel = document.getElementById('home-level-label');
+const homeLevelMeta = document.getElementById('home-level-meta');
 const homeHow = document.getElementById('home-how');
 const homeSettings = document.getElementById('home-settings');
 const caseWarrants = document.getElementById('case-warrants');
@@ -199,10 +190,7 @@ function refreshHome() {
   homeContinue.hidden = !model.continue;
 
   const levelRows = [
-    { button: homePlay, label: homeStandardLabel, meta: homeStandardMeta, level: model.levels[0] },
-    { button: homeCompact, label: homeCompactLabel, meta: homeCompactMeta, level: model.levels[1] },
-    { button: homeTiny, label: homeTinyLabel, meta: homeTinyMeta, level: model.levels[2] },
-    { button: homeMicro, label: homeMicroLabel, meta: homeMicroMeta, level: model.levels[3] },
+    { button: homePlay, label: homeLevelLabel, meta: homeLevelMeta, level: model.levels[0] },
   ];
   for (const row of levelRows) {
     if (!row.button || !row.level) continue;
@@ -738,18 +726,6 @@ function handleHomePlay() {
   requestNewCase(CASE_LEVELS[0], homePlay);
 }
 
-function handleHomeCompact() {
-  requestNewCase(CASE_LEVELS[1], homeCompact);
-}
-
-function handleHomeTiny() {
-  requestNewCase(CASE_LEVELS[2], homeTiny);
-}
-
-function handleHomeMicro() {
-  requestNewCase(CASE_LEVELS[3], homeMicro);
-}
-
 function handleHomeContinue() {
   if (loadCase()) {
     resumeCase();
@@ -762,9 +738,6 @@ root.addEventListener('pointerdown', () => feedback.unlock(), { passive: true })
 root.addEventListener('keydown', () => feedback.unlock());
 
 homePlay.addEventListener('click', handleHomePlay);
-homeCompact.addEventListener('click', handleHomeCompact);
-homeTiny.addEventListener('click', handleHomeTiny);
-homeMicro.addEventListener('click', handleHomeMicro);
 homeContinue?.addEventListener('click', handleHomeContinue);
 homeHow.addEventListener('click', () => openInfo('How to play', howToHtml()));
 homeSettings.addEventListener('click', openSettings);

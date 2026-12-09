@@ -1,6 +1,5 @@
 import { createSearchIcon, createSuspectAvatar } from './icons.js';
 import { foundBadgeValue } from './found-badges.js';
-import { levelForState } from '../engine/levels.js';
 
 const LONG_PRESS_MS = 500;
 const MOVE_SLOP_PX = 8;
@@ -135,7 +134,7 @@ export function createBoard({ mount, onActivate, onClearMark }) {
 
   function render(next, { focusIndex = null } = {}) {
     state = next;
-    numberMode = Boolean(levelForState(state).numbersFirst);
+    numberMode = state.caseData?.leadEnabled === false;
     mount.classList.toggle('is-numbers-first', numberMode);
     mount.style.setProperty('--ds-grid-cols', String(state.cols));
     mount.style.setProperty('--ds-grid-rows', String(state.rows));

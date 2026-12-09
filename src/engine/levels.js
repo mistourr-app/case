@@ -1,39 +1,15 @@
 /**
- * Test levels for Closing Argument. The board size and starting warrants are
- * the balance knobs; the case generator and Lead mechanics stay identical.
+ * Closing Argument has one test level. The board size and starting warrants
+ * are the balance knobs; the case generator is unchanged.
  */
 export const CASE_LEVELS = Object.freeze([
-  {
-    id: 'standard',
-    label: 'Standard',
-    cols: 10,
-    rows: 12,
-    warrants: 20,
-  },
-  {
-    id: 'compact',
-    label: 'Compact',
-    cols: 8,
-    rows: 8,
-    warrants: 8,
-  },
-  {
-    id: 'tiny',
-    label: 'Tiny',
-    cols: 6,
-    rows: 6,
-    warrants: 6,
-    lead: false,
-    numbersFirst: true,
-  },
   {
     id: 'micro',
     label: 'Micro',
     cols: 5,
     rows: 5,
-    warrants: 6,
+    warrants: 5,
     lead: false,
-    numbersFirst: true,
   },
 ]);
 
