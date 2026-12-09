@@ -10,7 +10,7 @@
 <meta name="application-name" content="A Quiet Case">
 <meta name="apple-mobile-web-app-title" content="A Quiet Case">
 <meta name="app-env" content="production">
-<meta name="app-build" content="104c4d7104">
+<meta name="app-build" content="068f909e13">
 <title>A Quiet Case</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">
@@ -65,11 +65,18 @@
         <p class="ds-home__tagline">The room is the witness.</p>
       </header>
       <div class="ds-home__menu">
+        <button id="home-continue" class="ds-home__row ds-home__row--primary" type="button" hidden>
+          <span class="ds-home__index" aria-hidden="true">00</span>
+          <span class="home-play__text">
+            <span id="home-continue-label">Continue</span>
+            <span id="home-continue-meta" class="home-play__meta"></span>
+          </span>
+          <svg class="ds-home__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
         <button id="home-play" class="ds-home__row ds-home__row--primary" type="button">
-          <span class="ds-home__index">01</span>
+          <span class="ds-home__index" aria-hidden="true">01</span>
           <span class="ds-home__label home-play__text">
             <span>Play</span>
-            <span id="home-play-meta" class="home-play__meta" hidden></span>
           </span>
           <svg class="ds-home__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </button>

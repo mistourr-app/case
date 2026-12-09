@@ -38,7 +38,9 @@ const root = document.getElementById('app');
 const home = document.getElementById('home-screen');
 const game = document.getElementById('game-screen');
 const homePlay = document.getElementById('home-play');
-const homePlayMeta = document.getElementById('home-play-meta');
+const homeContinue = document.getElementById('home-continue');
+const homeContinueLabel = document.getElementById('home-continue-label');
+const homeContinueMeta = document.getElementById('home-continue-meta');
 const homeHow = document.getElementById('home-how');
 const homeSettings = document.getElementById('home-settings');
 const caseTitle = document.getElementById('case-title');
@@ -180,10 +182,22 @@ function persist() {
 function refreshHome() {
   savedGame = loadCase();
   const model = homeModel(savedGame);
-  homePlayMeta.hidden = !model.hasSave;
-  homePlayMeta.textContent = model.meta;
-  if (model.hasSave) homePlay.setAttribute('aria-label', model.ariaLabel);
-  else homePlay.removeAttribute('aria-label');
+  homeContinue.hidden = !model.continue;
+  homePlay.classList.toggle('ds-home__row--primary', model.play.primary);
+  homeContinue.classList.toggle('ds-home__row--primary', Boolean(model.continue));
+  if (model.continue) {
+    homeContinueLabel.textContent = model.continue.label;
+    homeContinueMeta.textContent = model.continue.meta;
+    homeContinue.setAttribute('aria-label', model.continue.ariaLabel);
+  } else {
+    homeContinueMeta.textContent = '';
+    homeContinue.removeAttribute('aria-label');
+  }
+}
+
+function focusHomePrimary() {
+  const target = savedGame ? homeContinue : homePlay;
+  target.focus({ preventScroll: true });
 }
 
 function hapticsHint() {
@@ -393,7 +407,7 @@ function showHome() {
   showScreen('home');
   updateAmbient();
   refreshHome();
-  homePlay.focus({ preventScroll: true });
+  focusHomePrimary();
 }
 
 function startCase() {
@@ -685,16 +699,31 @@ function requestHome() {
 
 function handleHomePlay() {
   if (loadCase()) {
-    resumeCase();
+    openConfirm({
+      title: 'Start a new case?',
+      text: 'Current case will be lost.',
+      label: 'New case',
+      onConfirm: startCase,
+      opener: homePlay,
+    });
     return;
   }
   startCase();
+}
+
+function handleHomeContinue() {
+  if (loadCase()) {
+    resumeCase();
+    return;
+  }
+  refreshHome();
 }
 
 root.addEventListener('pointerdown', () => feedback.unlock(), { passive: true });
 root.addEventListener('keydown', () => feedback.unlock());
 
 homePlay.addEventListener('click', handleHomePlay);
+homeContinue.addEventListener('click', handleHomeContinue);
 homeHow.addEventListener('click', () => openInfo('How to play', howToHtml()));
 homeSettings.addEventListener('click', openSettings);
 
