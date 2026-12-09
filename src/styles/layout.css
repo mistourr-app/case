@@ -32,13 +32,6 @@
   flex: 0 0 auto;
 }
 
-.game__titles {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
 .game__meta {
   margin: 0;
   color: var(--ds-text-muted);

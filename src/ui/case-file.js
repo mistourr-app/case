@@ -1,9 +1,7 @@
 import {
-  checkDeduction,
   evidenceCount,
   hasAllEvidence,
   hasAllSuspects,
-  isDeductionSolved,
   leadSummary,
   setDeductionValue,
   suspectCount,
@@ -32,19 +30,21 @@ function clueItem(clue, prefix) {
 
 /**
  * Fill the Case File sheet. The dialog itself is static in index.html.
+ * Accusation is never gated. The deduction grid is an optional scratchpad
+ * that unlocks once every evidence clue and suspect has been found.
  */
 export function renderCaseFile(
   dialog,
   state,
-  { onAccuse, onDeductionChange, onCheck },
+  { onAccuse, onDeductionChange },
 ) {
   const body = dialog.querySelector('#case-body');
   const evidence = evidenceCount(state);
   const suspectsFound = suspectCount(state);
   const gateEvidence = hasAllEvidence(state);
   const gateSuspects = hasAllSuspects(state);
+  const canDeduce = gateEvidence && gateSuspects;
   const lead = leadSummary(state);
-  const solved = isDeductionSolved(state);
   const foundSuspects = state.caseData.foundSuspects || [];
   body.replaceChildren();
 
@@ -69,88 +69,12 @@ export function renderCaseFile(
     ),
   );
 
-  let introText;
-  if (gateEvidence && gateSuspects && solved) {
-    introText =
-      'All evidence, all suspects and a solved deduction. Accuse when ready. A wrong accusation ends the case.';
-  } else if (gateEvidence && gateSuspects) {
-    introText =
-      'All evidence and suspects are in. Fill the deduction grid and check it before accusing.';
-  } else {
-    introText = `Find six evidence and five suspects on the board, then solve the deduction grid. ${
-      gateEvidence ? '' : `Evidence ${evidence}/6. `
-    }${gateSuspects ? '' : `Suspects ${suspectsFound}/5.`}`;
-  }
+  const introText = canDeduce
+    ? 'All evidence and suspects are in. The deduction grid is unlocked; accuse whenever you are ready. A wrong accusation ends the case.'
+    : `Find six evidence and five suspects to unlock the deduction. You may accuse any suspect at any time; a wrong accusation ends the case. ${
+        gateEvidence ? '' : `Evidence ${evidence}/6. `
+      }${gateSuspects ? '' : `Suspects ${suspectsFound}/5.`}`;
   body.appendChild(element('p', 'case__intro', introText));
-
-  /* ------------------------------------------------------------ suspects --- */
-
-  body.appendChild(
-    element(
-      'p',
-      'ds-section-label',
-      `Suspects · ${suspectsFound}/5`,
-    ),
-  );
-
-  const canAccuse = gateEvidence && gateSuspects && solved;
-  const accuseButtons = [];
-  const slots = element('div', 'case__suspects');
-  for (const suspect of state.caseData.suspects) {
-    const found = foundSuspects.includes(suspect.name);
-    const row = element('div', 'case__suspect');
-    const icon = element('span', 'case__slot-icon');
-    if (found) {
-      icon.classList.add('case__slot-icon--found');
-      icon.appendChild(
-        createSuspectAvatar('case__slot-avatar'),
-      );
-    } else {
-      icon.appendChild(createLockIcon('case__slot-lock'));
-    }
-    row.appendChild(icon);
-
-    const copy = element('div', 'case__suspect-copy');
-    copy.appendChild(
-      element(
-        'p',
-        'case__suspect-name',
-        found ? suspect.name : 'Unidentified',
-      ),
-    );
-    copy.appendChild(
-      element(
-        'p',
-        'case__suspect-role',
-        found ? suspect.role : 'Suspect not found',
-      ),
-    );
-    row.appendChild(copy);
-
-    if (found) {
-      const button = element(
-        'button',
-        'ds-button ds-button--secondary ds-button--sm',
-        'Accuse',
-      );
-      button.type = 'button';
-      button.dataset.caseAccuse = suspect.name;
-      button.disabled = !canAccuse;
-      button.setAttribute(
-        'aria-label',
-        `Accuse ${suspect.name}${canAccuse ? '' : ' (locked)'}`,
-      );
-      if (!canAccuse) {
-        button.title =
-          'Find all six evidence and five suspects, then solve the deduction.';
-      }
-      button.addEventListener('click', () => onAccuse(suspect.name));
-      accuseButtons.push(button);
-      row.appendChild(button);
-    }
-    slots.appendChild(row);
-  }
-  body.appendChild(slots);
 
   /* ------------------------------------------------------------ evidence --- */
 
@@ -177,6 +101,16 @@ export function renderCaseFile(
 
   body.appendChild(element('p', 'ds-section-label', 'Deduction'));
 
+  if (!canDeduce) {
+    body.appendChild(
+      element(
+        'p',
+        'case__deduction-lock',
+        'Find all six evidence and five suspects to unlock.',
+      ),
+    );
+  }
+
   const deduction = state.caseData.deduction;
   const categories = state.caseData.categories;
   const suspects = state.caseData.suspects;
@@ -191,20 +125,14 @@ export function renderCaseFile(
   }
   grid.appendChild(header);
 
-  const selects = [];
   for (const suspect of suspects) {
-    const found = foundSuspects.includes(suspect.name);
     const row = element('div', 'case__grid-row');
     const nameBlock = element('div', 'case__grid-suspect');
     nameBlock.appendChild(
-      element('span', 'case__grid-name', found ? suspect.name : 'Unidentified'),
+      element('span', 'case__grid-name', suspect.name),
     );
     nameBlock.appendChild(
-      element(
-        'span',
-        'case__grid-role',
-        found ? suspect.role : 'Not found',
-      ),
+      element('span', 'case__grid-role', suspect.role),
     );
     row.appendChild(nameBlock);
 
@@ -212,10 +140,10 @@ export function renderCaseFile(
       const select = element('select', 'case__select');
       select.dataset.suspect = suspect.name;
       select.dataset.category = category.key;
-      select.disabled = !gateSuspects;
+      select.disabled = !canDeduce;
       select.setAttribute(
         'aria-label',
-        `${found ? suspect.name : 'Unidentified'}, ${category.label}`,
+        `${suspect.name}, ${category.label}`,
       );
       const empty = element('option', '', '…');
       empty.value = '';
@@ -233,67 +161,68 @@ export function renderCaseFile(
           category.key,
           select.value,
         );
-        status.textContent = deduction.solved ? '' : 'Not checked.';
-        syncGate();
         onDeductionChange?.();
       });
-      selects.push(select);
       row.appendChild(select);
     }
     grid.appendChild(row);
   }
   body.appendChild(grid);
 
-  const deductionFoot = element('div', 'case__deduction-foot');
-  const checkButton = element(
-    'button',
-    'ds-button ds-button--secondary case__check',
-    'Check deduction',
-  );
-  checkButton.type = 'button';
-  checkButton.disabled = !gateSuspects;
-  if (!gateSuspects) {
-    checkButton.title = 'Find all five suspects first.';
-  }
-  const status = element(
-    'p',
-    'case__deduction-status',
-    solved ? 'Solved.' : '',
-  );
-  status.setAttribute('role', 'status');
-  status.setAttribute('aria-live', 'polite');
-  checkButton.addEventListener('click', () => {
-    const result = checkDeduction(state);
-    status.textContent = result.solved ? 'Solved.' : 'Not yet.';
-    syncGate();
-    onCheck?.(result);
-  });
-  deductionFoot.appendChild(checkButton);
-  deductionFoot.appendChild(status);
-  body.appendChild(deductionFoot);
+  /* ------------------------------------------------------------ suspects --- */
 
-  function syncGate() {
-    const open =
-      gateEvidence && hasAllSuspects(state) && isDeductionSolved(state);
-    for (const button of accuseButtons) {
-      button.disabled = !open;
-      button.setAttribute(
-        'aria-label',
-        `Accuse ${button.dataset.caseAccuse}${open ? '' : ' (locked)'}`,
-      );
-      if (open) button.removeAttribute('title');
-      else {
-        button.title =
-          'Find all six evidence and five suspects, then solve the deduction.';
-      }
+  body.appendChild(
+    element(
+      'p',
+      'ds-section-label',
+      `Suspects · ${suspectsFound}/5`,
+    ),
+  );
+
+  const slots = element('div', 'case__suspects');
+  for (const suspect of suspects) {
+    const found = foundSuspects.includes(suspect.name);
+    const row = element('div', 'case__suspect');
+    const icon = element('span', 'case__slot-icon');
+    if (found) {
+      icon.classList.add('case__slot-icon--found');
+      icon.appendChild(createSuspectAvatar('case__slot-avatar'));
+    } else {
+      icon.appendChild(createLockIcon('case__slot-lock'));
     }
+    row.appendChild(icon);
+
+    const copy = element('div', 'case__suspect-copy');
+    copy.appendChild(element('p', 'case__suspect-name', suspect.name));
+    copy.appendChild(
+      element(
+        'p',
+        'case__suspect-role',
+        found ? suspect.role : `${suspect.role} · not found`,
+      ),
+    );
+    row.appendChild(copy);
+
+    const button = element(
+      'button',
+      'ds-button ds-button--secondary ds-button--sm',
+      'Accuse',
+    );
+    button.type = 'button';
+    button.dataset.caseAccuse = suspect.name;
+    button.setAttribute('aria-label', `Accuse ${suspect.name}`);
+    button.addEventListener('click', () => onAccuse(suspect.name));
+    row.appendChild(button);
+
+    slots.appendChild(row);
   }
+  body.appendChild(slots);
 
   body.appendChild(
     element(
       'p',
       'case__footnote',
-      'Find six evidence and five suspects. Fill every suspect with one value per category; every value is used once. Check the deduction, then accuse. If warrants run out first, the case is lost.',
+      'You may accuse any suspect at any time. A wrong accusation ends the case. The deduction grid is optional and unlocks when all six evidence and five suspects are found. If warrants run out first, the case is lost.',
     ),
   );
 }

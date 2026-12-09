@@ -10,7 +10,7 @@
 <meta name="application-name" content="A Quiet Case">
 <meta name="apple-mobile-web-app-title" content="A Quiet Case">
 <meta name="app-env" content="production">
-<meta name="app-build" content="ac8f21f01e">
+<meta name="app-build" content="02d5cb8fff">
 <script>
   /* A stale service worker can pair new HTML with old JS (or the reverse).
      If the deployed build differs, drop the game caches and reload once. */
@@ -121,13 +121,10 @@
     </div>
   </section>
 
-  <section id="game-screen" class="screen screen--game game" hidden aria-labelledby="case-title">
+  <section id="game-screen" class="screen screen--game game" hidden aria-label="Case board">
     <header class="game__top ds-appbar ds-appbar--ruled">
       <div class="ds-appbar__center">
-        <div class="game__titles">
-          <h1 id="case-title" class="ds-appbar__title"></h1>
-          <p id="case-meta" class="game__meta"></p>
-        </div>
+        <p id="case-meta" class="game__meta"></p>
       </div>
       <div class="ds-appbar__end">
         <button id="game-pause" class="ds-icon-button" type="button" aria-label="Pause">

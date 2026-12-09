@@ -23,7 +23,6 @@ import {
   evidenceCount,
   hasAllEvidence,
   hasAllSuspects,
-  isDeductionSolved,
   leadSummary,
   markCell,
   searchCell,
@@ -43,7 +42,6 @@ const homeContinueLabel = document.getElementById('home-continue-label');
 const homeContinueMeta = document.getElementById('home-continue-meta');
 const homeHow = document.getElementById('home-how');
 const homeSettings = document.getElementById('home-settings');
-const caseTitle = document.getElementById('case-title');
 const caseMeta = document.getElementById('case-meta');
 const gameLog = document.getElementById('game-log');
 const gamePause = document.getElementById('game-pause');
@@ -360,18 +358,13 @@ function renderGame({ focusIndex = null } = {}) {
   const suspects = suspectCount(state);
   const allEvidence = hasAllEvidence(state);
   const allSuspects = hasAllSuspects(state);
-  const solved = isDeductionSolved(state);
 
-  caseTitle.textContent = state.caseData.title;
   caseMeta.textContent = `Warrants ${state.warrants} · Evidence ${evidence}/${EVIDENCE_TARGET} · Suspects ${suspects}/5`;
 
-  if (allEvidence && allSuspects && solved) {
-    caseButton.textContent = 'Case file · Accuse';
-  } else if (allEvidence && allSuspects) {
-    caseButton.textContent = 'Case file · Solve';
-  } else {
-    caseButton.textContent = `Case file · ${evidence}/${EVIDENCE_TARGET} · ${suspects}/5`;
-  }
+  caseButton.textContent =
+    allEvidence && allSuspects
+      ? 'Case file · Accuse'
+      : `Case file · ${evidence}/${EVIDENCE_TARGET} · ${suspects}/5`;
   caseButton.disabled = state.phase !== PHASE.PLAYING;
 
   board.render(state, { focusIndex });
@@ -416,7 +409,6 @@ function startCase() {
   closeAllDialogs();
   showScreen('game');
   boardMount.replaceChildren();
-  caseTitle.textContent = '';
   caseMeta.textContent = '';
   caseButton.textContent = 'Case file';
   setLog(MARK_HINT);
@@ -536,7 +528,7 @@ function handleBoardActivate(index, action) {
     playCue(CUE.locked);
     setLog(
       hasAllEvidence(state) && hasAllSuspects(state)
-        ? 'No warrants left. Open the Case File and solve the deduction.'
+        ? 'No warrants left. Open the Case File and accuse when ready.'
         : 'No warrants. The case can no longer be closed.',
     );
     renderGame({ focusIndex: index });
@@ -565,7 +557,7 @@ function handleBoardActivate(index, action) {
   } else if (event.type === 'clue') {
     playCue(CUE.clue);
     if (event.allEvidence && hasAllSuspects(state)) {
-      setLog('All evidence and suspects found. Solve the deduction, then accuse.');
+      setLog('All evidence and suspects found. The deduction is unlocked; accuse when ready.');
     } else if (event.allEvidence) {
       setLog('All six evidence pieces found. Find the remaining suspects.');
     } else {
@@ -596,33 +588,16 @@ function openCaseFile() {
   renderCaseFile(caseDialog, state, {
     onAccuse: (name) => {
       const event = accuse(state, name);
-      if (event.type === 'locked') {
-        playCue(CUE.locked);
-        setLog(
-          event.reason === 'deduction'
-            ? 'Accusation locked · solve the deduction.'
-            : event.reason === 'suspects'
-              ? `Accuse locked · ${event.needed} more suspects.`
-              : `Accuse locked · ${event.needed} more evidence.`,
-        );
-        return;
-      }
-      if (event.type === 'win' || event.type === 'lose') {
-        clearCase();
-        playCue(event.type === 'win' ? CUE.win : CUE.lose);
-        closeDialog(caseDialog);
-        renderGame();
-        showResult();
-      }
+      if (event.type !== 'win' && event.type !== 'lose') return;
+      clearCase();
+      playCue(event.type === 'win' ? CUE.win : CUE.lose);
+      closeDialog(caseDialog);
+      renderGame();
+      showResult();
     },
     onDeductionChange: () => {
       persist();
       renderGame();
-    },
-    onCheck: (result) => {
-      persist();
-      renderGame();
-      playCue(result.solved ? CUE.clue : CUE.locked);
     },
   });
   caseDialog.showModal();
@@ -665,7 +640,7 @@ function howToHtml() {
     '<h3>Deduction</h3>',
     '<p>Each case has three categories with five values each. Once all five suspects are found, assign one value per category to every suspect; every value is used once. Six evidence clues describe relations between suspects and values. The crime fact gives the culprit\'s three values.</p>',
     '<h3>Accuse</h3>',
-    '<p>Open the Case File, fill the deduction grid and press <strong>Check deduction</strong>. Accusations unlock only at <strong>6/6 evidence, 5/5 suspects</strong> and a solved grid. A wrong accusation ends the case.</p>',
+    '<p>Open the Case File and accuse any suspect at any time. A wrong accusation ends the case. The deduction grid is optional and unlocks when all six evidence and five suspects are found.</p>',
     '<h3>Saved cases</h3>',
     '<p>Your current case is saved on this device after every mark and search. Leave to Home and press <strong>Play</strong> to resume it.</p>',
   ].join('');

@@ -564,24 +564,6 @@ export function accuse(state, name) {
     return { type: 'inactive' };
   }
 
-  if (!hasAllEvidence(state)) {
-    return {
-      type: 'locked',
-      reason: 'evidence',
-      needed: EVIDENCE_TARGET - evidenceCount(state),
-    };
-  }
-  if (!hasAllSuspects(state)) {
-    return {
-      type: 'locked',
-      reason: 'suspects',
-      needed: 5 - suspectCount(state),
-    };
-  }
-  if (!isDeductionSolved(state)) {
-    return { type: 'locked', reason: 'deduction', needed: 0 };
-  }
-
   const suspect = state.caseData.suspects.find((item) => item.name === name);
   if (!suspect) return { type: 'invalid' };
 
