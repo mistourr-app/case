@@ -1,5 +1,5 @@
 import { createSearchIcon, createSuspectAvatar } from './icons.js';
-import { FOUND_BADGE_METRIC, foundBadgeValue } from './found-badges.js';
+import { foundBadgeValue } from './found-badges.js';
 
 const LONG_PRESS_MS = 500;
 const MOVE_SLOP_PX = 8;
@@ -17,9 +17,9 @@ export function createBoard({ mount, onActivate, onClearMark }) {
   function badgeLabel(cell) {
     const value = foundBadgeValue(cell);
     if (value === null) return '';
-    return FOUND_BADGE_METRIC === 'left'
-      ? `, ${value} warrants left`
-      : `, ${value} warrants spent`;
+    return value === '1'
+      ? ', 1 adjacent find'
+      : `, ${value} adjacent finds`;
   }
 
   function appendFoundBadge(button, cell) {

@@ -20,6 +20,7 @@ function blankCell() {
     revealed: false,
     marked: false,
     number: null,
+    adjacent: null,
     clue: null,
     suspect: null,
   };
@@ -78,10 +79,11 @@ function isSpecialCell(cell) {
 function computeNumbers(state) {
   for (let index = 0; index < state.cells.length; index += 1) {
     const cell = state.cells[index];
-    if (cell.type !== 'empty') continue;
-    cell.number = neighbors(state, index).filter((neighbor) =>
+    const adjacent = neighbors(state, index).filter((neighbor) =>
       isSpecialCell(state.cells[neighbor]),
     ).length;
+    cell.adjacent = adjacent;
+    if (cell.type === 'empty') cell.number = adjacent;
   }
 }
 
@@ -216,9 +218,6 @@ export function migrateCase(state, { rng = Math.random } = {}) {
       themeById(state.caseData.theme)?.description ||
       'Five people, one room, and a version of events that does not quite fit.';
   }
-  if (!Number.isInteger(state.caseData.startWarrants)) {
-    state.caseData.startWarrants = state.warrants;
-  }
 
   if (!Array.isArray(state.caseData.foundSuspects)) {
     state.caseData.foundSuspects = [];
@@ -312,8 +311,6 @@ export function createCase({
   const sceneCell = cells[sceneIndex];
   sceneCell.type = 'scene';
   sceneCell.revealed = true;
-  sceneCell.foundSpent = 0;
-  sceneCell.foundWarrants = warrants;
   sceneCell.clue = sceneClue;
 
   const open = Array.from({ length: total }, (_, index) => index).filter(
@@ -356,7 +353,6 @@ export function createCase({
     caseData: {
       title: generated.title,
       description: generated.description,
-      startWarrants: warrants,
       suspects: generated.suspects.map((suspect) => ({ ...suspect })),
       culprit: generated.culprit,
       categories: generated.categories.map((category) => ({
@@ -535,8 +531,6 @@ export function searchCell(state, index, rng = Math.random) {
   if (cell.type === 'suspect') {
     state.caseData.foundSuspects.push(cell.suspect);
     state.warrants += 1;
-    cell.foundSpent = state.caseData.startWarrants - state.warrants;
-    cell.foundWarrants = state.warrants;
     generateLead(state, rng);
     return {
       type: 'suspect',
@@ -552,8 +546,6 @@ export function searchCell(state, index, rng = Math.random) {
   if (isClueCell(cell)) {
     state.caseData.found.push(cell.clue);
     state.warrants += 1;
-    cell.foundSpent = state.caseData.startWarrants - state.warrants;
-    cell.foundWarrants = state.warrants;
     generateLead(state, rng);
     const evidence = evidenceCount(state);
     return {
