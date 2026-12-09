@@ -1,5 +1,4 @@
 import {
-  evidenceCount,
   hasAllEvidence,
   hasAllSuspects,
   leadSummary,
@@ -39,7 +38,6 @@ export function renderCaseFile(
   { onAccuse, onDeductionChange },
 ) {
   const body = dialog.querySelector('#case-body');
-  const evidence = evidenceCount(state);
   const suspectsFound = suspectCount(state);
   const gateEvidence = hasAllEvidence(state);
   const gateSuspects = hasAllSuspects(state);
@@ -49,14 +47,14 @@ export function renderCaseFile(
   body.replaceChildren();
 
   body.appendChild(element('h3', 'case__name', state.caseData.title));
-  body.appendChild(
-    element(
-      'p',
-      'case__meta',
-      `Warrants ${state.warrants} · Evidence ${evidence}/6 · Suspects ${suspectsFound}/5`,
-    ),
-  );
-  body.appendChild(element('p', 'case__lead', lead.label));
+  if (lead.count > 0 && state.caseData.leadEnabled !== false) {
+    body.appendChild(element('p', 'case__lead', lead.label));
+  }
+
+  const description =
+    state.caseData.description ||
+    'Five people, one room, and a version of events that does not quite fit.';
+  body.appendChild(element('p', 'case__description', description));
 
   const crimeValues = state.caseData.categories.map(
     (category) => state.caseData.crime[category.key],
@@ -68,11 +66,6 @@ export function renderCaseFile(
       `Crime fact · ${crimeValues.map(displayValue).join(' · ')}`,
     ),
   );
-
-  const description =
-    state.caseData.description ||
-    'Five people, one room, and a version of events that does not quite fit.';
-  body.appendChild(element('p', 'case__description', description));
 
   /* ------------------------------------------------------------ evidence --- */
 
@@ -215,12 +208,4 @@ export function renderCaseFile(
     slots.appendChild(row);
   }
   body.appendChild(slots);
-
-  body.appendChild(
-    element(
-      'p',
-      'case__footnote',
-      'You may accuse any suspect at any time. A wrong accusation ends the case. The deduction grid is optional and unlocks when all six evidence and five suspects are found. If warrants run out first, the case is lost.',
-    ),
-  );
 }

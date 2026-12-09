@@ -1,17 +1,9 @@
 .case__name {
   margin: 0;
   color: var(--ds-text-primary);
-  font-family: var(--ds-font-family-document);
+  font-family: var(--ds-font-family-ui);
   font-size: var(--ds-font-size-2xl);
   font-weight: var(--ds-font-weight-semibold);
-  line-height: var(--ds-font-line-heading);
-}
-
-.case__meta {
-  margin: var(--ds-space-1) 0 0;
-  color: var(--ds-text-muted);
-  font-family: var(--ds-font-family-mono);
-  font-size: var(--ds-font-size-sm);
   line-height: var(--ds-font-line-heading);
 }
 
@@ -35,18 +27,30 @@
 .case__description {
   margin: var(--ds-space-3) 0 0;
   color: var(--ds-text-secondary);
-  font-family: var(--ds-font-family-document);
+  font-family: var(--ds-font-family-ui);
   font-size: var(--ds-font-size-md);
   line-height: var(--ds-font-line-text);
 }
 
 .case__crime {
-  margin: var(--ds-space-2) 0 0;
+  margin: var(--ds-space-2) 0 var(--ds-space-2);
   color: var(--ds-accent-primary);
   font-family: var(--ds-font-family-mono);
   font-size: var(--ds-font-size-sm);
   font-weight: var(--ds-font-weight-medium);
   line-height: var(--ds-font-line-heading);
+}
+
+/* Case File sheet: the body rhythm follows the deduction frame — 12 px top
+   and bottom, 16 px above section labels. Scoped so other sheets keep the
+   shared dialog spacing. */
+#case-body {
+  padding-top: var(--ds-space-3);
+  padding-bottom: var(--ds-space-3);
+}
+
+#case-body .ds-section-label {
+  margin-top: var(--ds-space-4);
 }
 
 .case__suspects {
@@ -61,7 +65,7 @@
   gap: var(--ds-space-3);
   align-items: center;
   min-height: 56px;
-  padding: var(--ds-space-2) 0;
+  padding: var(--ds-space-1) 0;
   border-bottom: var(--ds-stroke-hair) solid var(--ds-border-line);
 }
 
@@ -89,7 +93,7 @@
 
 .case__slot-monogram {
   color: var(--ds-accent-primary);
-  font-family: var(--ds-font-family-document);
+  font-family: var(--ds-font-family-ui);
   font-size: var(--ds-font-size-lg);
   font-weight: var(--ds-font-weight-bold);
   line-height: 1;
@@ -110,7 +114,7 @@
 
 .case__suspect-name {
   margin: 0;
-  font-family: var(--ds-font-family-document);
+  font-family: var(--ds-font-family-ui);
   font-size: var(--ds-font-size-lg);
   font-weight: var(--ds-font-weight-semibold);
   line-height: var(--ds-font-line-heading);
@@ -155,7 +159,7 @@
 .case__grid-corner,
 .case__grid-category {
   color: var(--ds-text-muted);
-  font-family: var(--ds-font-family-mono);
+  font-family: var(--ds-font-family-ui);
   font-size: var(--ds-font-size-xs);
   font-weight: var(--ds-font-weight-medium);
   line-height: var(--ds-font-line-heading);
@@ -208,7 +212,7 @@
   background: var(--ds-bg-surface);
   color: var(--ds-text-primary);
   font-family: var(--ds-font-family-ui);
-  font-size: var(--ds-font-size-xs);
+  font-size: var(--ds-font-size-sm);
   line-height: var(--ds-font-line-heading);
 }
 
@@ -246,7 +250,7 @@
 }
 
 .case__clues li::before {
-  content: "—";
+  content: "â€”";
   position: absolute;
   left: 0;
   color: var(--ds-accent-primary);
@@ -258,13 +262,14 @@
 }
 
 .case__clues li.is-scene::before {
-  content: "●";
+  content: "â—";
 }
 
 .case__clue-list li {
   display: grid;
   grid-template-columns: 26px minmax(0, 1fr);
   gap: var(--ds-space-1);
+  align-items: center;
   padding-left: 0;
 }
 
@@ -277,20 +282,12 @@
   font-family: var(--ds-font-family-mono);
   font-size: var(--ds-font-size-xs);
   font-weight: var(--ds-font-weight-medium);
-  line-height: var(--ds-font-line-text);
+  line-height: var(--ds-font-line-heading);
+  letter-spacing: var(--ds-font-tracking-wide);
 }
 
 .case__clue-text {
   color: var(--ds-text-secondary);
-}
-
-.case__footnote {
-  margin: var(--ds-space-3) 0 0;
-  padding-top: var(--ds-space-2);
-  border-top: var(--ds-stroke-hair) solid var(--ds-border-line);
-  color: var(--ds-text-muted);
-  font-size: var(--ds-font-size-xs);
-  line-height: var(--ds-font-line-text);
 }
 
 .case__close-row {
