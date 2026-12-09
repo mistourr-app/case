@@ -34,18 +34,21 @@
   cursor: default;
 }
 
-.game__board .ds-cell.is-clue,
-.game__board .ds-cell.is-scene {
+/* The DS bundle loads after game CSS, and its .ds-cell.is-clue:not(.is-active)
+   tone is equal-specificity. Add the grid step so the filled clue/scene/
+   suspect tone and its accent ink always win. */
+.game__board .ds-grid .ds-cell.is-clue,
+.game__board .ds-grid .ds-cell.is-scene {
   background: var(--ds-accent-primary);
   color: var(--ds-accent-ink);
   cursor: default;
 }
 
-.game__board .ds-cell.is-scene {
+.game__board .ds-grid .ds-cell.is-scene {
   box-shadow: inset 0 0 0 3px var(--ds-accent-ink);
 }
 
-.game__board .ds-cell.is-suspect {
+.game__board .ds-grid .ds-cell.is-suspect {
   background: var(--ds-accent-primary);
   color: var(--ds-accent-ink);
   cursor: default;

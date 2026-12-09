@@ -120,7 +120,7 @@
 
 /* Content hook only: two lines are reserved so the board does not jump when
    the status message changes. Typography and wrapping are ds-status--wrap. */
-.game__log {
+.game__log.ds-status {
   flex: 0 0 auto;
   min-height: 3em;
 }
@@ -133,11 +133,14 @@
   min-height: 0;
 }
 
+/* The board is sized by the game, not by DS fit=fill: width drives the box and
+   --ds-grid-aspect (cols / rows) keeps every cell square. fit=fill would set
+   height: 100% and stretch the rows inside the flex host. */
 .game__board .ds-grid {
   flex: 0 1 auto;
   width: 100%;
   height: auto;
-  aspect-ratio: var(--ds-grid-aspect, 10 / 12);
+  aspect-ratio: var(--ds-grid-aspect, 1 / 1);
 }
 
 .game__actions {
@@ -172,7 +175,7 @@
 }
 
 @media (max-height: 620px) {
-  .game__log {
+  .game__log.ds-status {
     min-height: 1.5em;
   }
 }
