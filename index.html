@@ -10,8 +10,8 @@
 <meta name="application-name" content="A Quiet Case">
 <meta name="apple-mobile-web-app-title" content="A Quiet Case">
 <meta name="app-env" content="production">
-<meta name="app-build" content="0a775488a1">
-<meta name="app-asset" content="e3287179b7e9">
+<meta name="app-build" content="b21c61a3d7">
+<meta name="app-asset" content="4a84c57c0e86">
 <script>
   /* A stale service worker can pair new HTML with old JS (or the reverse).
      The HTML build id alone is not enough: a cache-first worker may serve an
@@ -34,6 +34,12 @@
         out += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
       }
       return out;
+    }
+
+    function normalise(text) {
+      // Git may serve LF while the build tree uses CRLF. The fingerprint is
+      // over normalised text so both sides agree.
+      return text.replace(/\r\n/g, '\n');
     }
 
     function recover(key) {
@@ -75,7 +81,7 @@
         .then(function (response) { return response.ok ? response.text() : null; })
         .then(function (text) {
           if (text === null) return null;
-          return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+          return crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalise(text)))
             .then(function (digest) {
               if (hex(digest).slice(0, 12) !== asset) recover('asset-' + build);
             });

@@ -9,6 +9,6 @@
  * HTML, `version.json` and the JS entry can disagree for a while when a
  * service worker is updating.
  */
-export const BUILD_ID = '0a775488a1';
+export const BUILD_ID = 'b21c61a3d7';
 
 export const BUILD_STAMPED = /^[0-9a-f]{10}$/.test(BUILD_ID);
