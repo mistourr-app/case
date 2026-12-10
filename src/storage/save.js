@@ -149,6 +149,13 @@ function validCaseData(caseData, cellCount) {
   ) {
     return false;
   }
+  if (
+    caseData.locale !== undefined &&
+    caseData.locale !== 'en' &&
+    caseData.locale !== 'ru'
+  ) {
+    return false;
+  }
   if (!validLead(caseData.lead, cellCount)) return false;
   if (
     caseData.difficulty !== undefined &&

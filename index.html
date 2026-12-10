@@ -10,8 +10,8 @@
 <meta name="application-name" content="A Quiet Case">
 <meta name="apple-mobile-web-app-title" content="A Quiet Case">
 <meta name="app-env" content="production">
-<meta name="app-build" content="b21c61a3d7">
-<meta name="app-asset" content="4a84c57c0e86">
+<meta name="app-build" content="9d9cfb3e70">
+<meta name="app-asset" content="1f84964fa2b1">
 <script>
   /* A stale service worker can pair new HTML with old JS (or the reverse).
      The HTML build id alone is not enough: a cache-first worker may serve an
@@ -155,63 +155,63 @@
       <header class="ds-home__brand">
         <p class="ds-home__kicker">A QUIET</p>
         <h1 id="home-brand" class="ds-home__wordmark ds-home__wordmark--trim">CASE</h1>
-        <p class="ds-home__tagline">The room is the witness.</p>
+        <p class="ds-home__tagline" data-i18n="brand.tagline">The room is the witness.</p>
       </header>
       <div class="ds-home__actions">
-        <nav class="ds-home__menu" aria-label="Main">
+        <nav class="ds-home__menu" aria-label="Main" data-i18n-aria-label="home.mainAria">
           <button id="home-continue" class="ds-home__row ds-home__row--primary" type="button" hidden>
             <span class="ds-home__index" aria-hidden="true">00</span>
             <span class="ds-home__content">
-              <span id="home-continue-label" class="ds-home__label">Continue</span>
+              <span id="home-continue-label" class="ds-home__label" data-i18n="home.continue">Continue</span>
               <span id="home-continue-meta" class="ds-home__meta"></span>
             </span>
             <svg class="ds-icon ds-home__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </button>
           <button id="home-play" class="ds-home__row ds-home__row--primary" type="button">
             <span class="ds-home__index" aria-hidden="true">01</span>
-            <span id="home-level-label" class="ds-home__label">Play</span>
+            <span id="home-level-label" class="ds-home__label" data-i18n="home.play">Play</span>
             <svg class="ds-icon ds-home__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </button>
         </nav>
       </div>
       <footer class="ds-home__footer">
-        <button id="home-settings" class="ds-home__link" type="button" aria-haspopup="dialog">Settings</button>
+        <button id="home-settings" class="ds-home__link" type="button" aria-haspopup="dialog" data-i18n="home.settings">Settings</button>
         <span class="ds-home__dot" aria-hidden="true">·</span>
-        <button id="home-how" class="ds-home__link" type="button" aria-haspopup="dialog">How to play</button>
+        <button id="home-how" class="ds-home__link" type="button" aria-haspopup="dialog" data-i18n="home.howToPlay">How to play</button>
       </footer>
     </div>
   </section>
 
-  <section id="game-screen" class="screen screen--game game" hidden aria-label="Case board">
+  <section id="game-screen" class="screen screen--game game" hidden aria-label="Case board" data-i18n-aria-label="game.boardAria">
     <header class="game__top ds-appbar ds-appbar--ruled">
       <div class="ds-appbar__center">
         <p class="game__stats">
           <span class="game__stat">
-            <span class="game__stat-label">Warrants</span>
+            <span class="game__stat-label" data-i18n="game.warrants">Warrants</span>
             <span id="case-warrants" class="game__stat-value">20</span>
           </span>
         </p>
       </div>
       <div class="ds-appbar__end">
-        <button id="game-pause" class="ds-icon-button" type="button" aria-label="Pause">
+        <button id="game-pause" class="ds-icon-button" type="button" aria-label="Pause" data-i18n-aria-label="game.pauseAria">
           <svg class="ds-icon ds-icon--md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M9 5v14"/><path d="M15 5v14"/></svg>
         </button>
       </div>
     </header>
     <p id="game-log" class="game__log ds-status ds-status--wrap" role="status" aria-live="polite"></p>
     <div class="game__board">
-      <div id="board" class="ds-grid" data-ds-separators="gap" role="group" aria-label="Room grid"></div>
+      <div id="board" class="ds-grid" data-ds-separators="gap" role="group" aria-label="Room grid" data-i18n-aria-label="game.gridAria"></div>
     </div>
     <div class="game__actions">
-      <button id="case-button" class="ds-button ds-button--block case-file-button" type="button" disabled aria-label="Case file locked">
+      <button id="case-button" class="ds-button ds-button--block case-file-button" type="button" disabled aria-label="Case file locked" data-i18n-aria-label="game.caseFileLocked">
         <span class="case-file-button__stats">
           <span class="game__stat">
-            <span class="game__stat-label">Evidence</span>
+            <span class="game__stat-label" data-i18n="game.evidence">Evidence</span>
             <span id="case-evidence" class="game__stat-value">1/6</span>
           </span>
           <span class="game__dot" aria-hidden="true">·</span>
           <span class="game__stat">
-            <span class="game__stat-label">Suspects</span>
+            <span class="game__stat-label" data-i18n="game.suspects">Suspects</span>
             <span id="case-suspects" class="game__stat-value">0/5</span>
           </span>
         </span>
@@ -224,20 +224,20 @@
   <div class="ds-dialog__panel">
     <div class="ds-pause ds-pause--top">
       <div class="ds-pause__inner">
-        <h2 id="pause-title" class="ds-pause__title">Paused</h2>
+        <h2 id="pause-title" class="ds-pause__title" data-i18n="pause.title">Paused</h2>
         <p id="pause-meta" class="ds-pause__meta"></p>
-        <p id="pause-body" class="sr-only">The board is hidden. Your case is saved on this device.</p>
+        <p id="pause-body" class="sr-only" data-i18n="pause.description">The board is hidden. Your case is saved on this device.</p>
         <div class="ds-pause__actions">
-          <button id="pause-resume" class="ds-button ds-button--primary ds-button--block ds-pause__resume" type="button">Resume</button>
+          <button id="pause-resume" class="ds-button ds-button--primary ds-button--block ds-pause__resume" type="button" data-i18n="pause.resume">Resume</button>
           <div class="ds-pause__grid">
-            <button id="pause-home" class="ds-button ds-button--secondary" type="button">Home</button>
-            <button id="pause-restart" class="ds-button ds-button--secondary" type="button" aria-haspopup="dialog">Restart</button>
+            <button id="pause-home" class="ds-button ds-button--secondary" type="button" data-i18n="common.home">Home</button>
+            <button id="pause-restart" class="ds-button ds-button--secondary" type="button" aria-haspopup="dialog" data-i18n="confirm.restartLabel">Restart</button>
           </div>
         </div>
         <footer class="ds-pause__links">
-          <button id="pause-settings" class="ds-pause__link" type="button" aria-haspopup="dialog">Settings</button>
+          <button id="pause-settings" class="ds-pause__link" type="button" aria-haspopup="dialog" data-i18n="home.settings">Settings</button>
           <span class="ds-pause__dot" aria-hidden="true">·</span>
-          <button id="pause-how" class="ds-pause__link" type="button" aria-haspopup="dialog">How to play</button>
+          <button id="pause-how" class="ds-pause__link" type="button" aria-haspopup="dialog" data-i18n="home.howToPlay">How to play</button>
         </footer>
       </div>
     </div>
@@ -247,14 +247,14 @@
 <dialog id="case-dialog" class="ds-dialog" data-ds-variant="sheet" aria-labelledby="case-dialog-title">
   <div class="ds-dialog__panel">
     <header class="ds-dialog__header">
-      <h2 id="case-dialog-title" class="ds-dialog__title">Case file</h2>
-      <button id="case-close" class="ds-icon-button ds-dialog__close" type="button" aria-label="Close case file">
+      <h2 id="case-dialog-title" class="ds-dialog__title" data-i18n="caseFile.title">Case file</h2>
+      <button id="case-close" class="ds-icon-button ds-dialog__close" type="button" aria-label="Close case file" data-i18n-aria-label="caseFile.closeAria">
         <svg class="ds-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </header>
     <div id="case-body" class="ds-dialog__body"></div>
     <footer class="ds-dialog__footer">
-      <button id="case-done" class="ds-button ds-button--secondary ds-button--block" type="button">Close</button>
+      <button id="case-done" class="ds-button ds-button--secondary ds-button--block" type="button" data-i18n="common.close">Close</button>
     </footer>
   </div>
 </dialog>
@@ -263,13 +263,13 @@
   <div class="ds-dialog__panel">
     <header class="ds-dialog__header">
       <h2 id="info-title" class="ds-dialog__title"></h2>
-      <button id="info-close" class="ds-icon-button ds-dialog__close" type="button" aria-label="Close">
+      <button id="info-close" class="ds-icon-button ds-dialog__close" type="button" aria-label="Close" data-i18n-aria-label="common.close">
         <svg class="ds-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </header>
     <div id="info-body" class="ds-dialog__body ds-prose"></div>
     <footer class="ds-dialog__footer">
-      <button id="info-done" class="ds-button ds-button--secondary ds-button--block" type="button">Close</button>
+      <button id="info-done" class="ds-button ds-button--secondary ds-button--block" type="button" data-i18n="common.close">Close</button>
     </footer>
   </div>
 </dialog>
@@ -278,7 +278,7 @@
   <div class="ds-dialog__panel">
     <header class="ds-dialog__header">
       <h2 id="confirm-title" class="ds-dialog__title"></h2>
-      <button id="confirm-close" class="ds-icon-button ds-dialog__close" type="button" aria-label="Cancel">
+      <button id="confirm-close" class="ds-icon-button ds-dialog__close" type="button" aria-label="Cancel" data-i18n-aria-label="common.cancel">
         <svg class="ds-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </header>
@@ -287,8 +287,8 @@
     </div>
     <footer class="ds-dialog__footer">
       <div class="ds-dialog__actions">
-        <button id="confirm-cancel" class="ds-button ds-button--secondary" type="button">Cancel</button>
-        <button id="confirm-ok" class="ds-button ds-button--primary" type="button">Continue</button>
+        <button id="confirm-cancel" class="ds-button ds-button--secondary" type="button" data-i18n="common.cancel">Cancel</button>
+        <button id="confirm-ok" class="ds-button ds-button--primary" type="button" data-i18n="common.continue">Continue</button>
       </div>
     </footer>
   </div>
@@ -297,67 +297,82 @@
 <dialog id="settings-dialog" class="ds-dialog" data-ds-variant="sheet" aria-labelledby="settings-title">
   <div class="ds-dialog__panel">
     <header class="ds-dialog__header">
-      <h2 id="settings-title" class="ds-dialog__title">Settings</h2>
-      <button id="settings-close" class="ds-icon-button ds-dialog__close" type="button" aria-label="Close settings">
+      <h2 id="settings-title" class="ds-dialog__title" data-i18n="settings.title">Settings</h2>
+      <button id="settings-close" class="ds-icon-button ds-dialog__close" type="button" aria-label="Close settings" data-i18n-aria-label="settings.closeAria">
         <svg class="ds-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </header>
     <div class="ds-dialog__body">
-      <p class="ds-section-label">Appearance</p>
+      <p class="ds-section-label" data-i18n="settings.appearance">Appearance</p>
       <div class="ds-settings">
         <div class="ds-setting ds-setting--static">
           <span class="ds-setting__text">
-            <span class="ds-setting__label" id="setting-theme-label">Theme</span>
-            <span class="ds-setting__helper">System follows your device.</span>
+            <span class="ds-setting__label" id="setting-theme-label" data-i18n="settings.theme">Theme</span>
+            <span class="ds-setting__helper" data-i18n="settings.themeHelper">System follows your device.</span>
           </span>
           <span class="ds-setting__control">
             <span class="ds-segmented ds-segmented--inline" role="group" aria-labelledby="setting-theme-label">
-              <button class="ds-segmented__button" type="button" data-setting="theme" data-value="system" aria-pressed="true">System</button>
-              <button class="ds-segmented__button" type="button" data-setting="theme" data-value="light" aria-pressed="false">Light</button>
-              <button class="ds-segmented__button" type="button" data-setting="theme" data-value="dark" aria-pressed="false">Dark</button>
+              <button class="ds-segmented__button" type="button" data-setting="theme" data-value="system" aria-pressed="true" data-i18n="settings.system">System</button>
+              <button class="ds-segmented__button" type="button" data-setting="theme" data-value="light" aria-pressed="false" data-i18n="settings.light">Light</button>
+              <button class="ds-segmented__button" type="button" data-setting="theme" data-value="dark" aria-pressed="false" data-i18n="settings.dark">Dark</button>
             </span>
           </span>
         </div>
         <div class="ds-setting ds-setting--static">
           <span class="ds-setting__text">
-            <span class="ds-setting__label" id="setting-motion-label">Reduce motion</span>
-            <span class="ds-setting__helper">Turn off movement and fades.</span>
+            <span class="ds-setting__label" id="setting-motion-label" data-i18n="settings.motion">Reduce motion</span>
+            <span class="ds-setting__helper" data-i18n="settings.motionHelper">Turn off movement and fades.</span>
           </span>
           <span class="ds-setting__control">
             <span class="ds-segmented ds-segmented--inline" role="group" aria-labelledby="setting-motion-label">
-              <button class="ds-segmented__button" type="button" data-setting="reduceMotion" data-value="system" aria-pressed="true">System</button>
-              <button class="ds-segmented__button" type="button" data-setting="reduceMotion" data-value="on" aria-pressed="false">On</button>
-              <button class="ds-segmented__button" type="button" data-setting="reduceMotion" data-value="off" aria-pressed="false">Off</button>
+              <button class="ds-segmented__button" type="button" data-setting="reduceMotion" data-value="system" aria-pressed="true" data-i18n="settings.system">System</button>
+              <button class="ds-segmented__button" type="button" data-setting="reduceMotion" data-value="on" aria-pressed="false" data-i18n="settings.on">On</button>
+              <button class="ds-segmented__button" type="button" data-setting="reduceMotion" data-value="off" aria-pressed="false" data-i18n="settings.off">Off</button>
             </span>
           </span>
         </div>
       </div>
-      <p class="ds-section-label">Sound</p>
+      <p class="ds-section-label" data-i18n="settings.languageSection">Language</p>
+      <div class="ds-settings">
+        <div class="ds-setting ds-setting--stack ds-setting--static">
+          <span class="ds-setting__text">
+            <span class="ds-setting__label" id="setting-language-label" data-i18n="settings.language">Language</span>
+            <span class="ds-setting__helper" data-i18n="settings.languageHelper">The interface and new cases. A saved case keeps the language it was created in.</span>
+          </span>
+          <span class="ds-setting__control">
+            <span class="ds-segmented" role="group" aria-labelledby="setting-language-label">
+              <button class="ds-segmented__button" type="button" lang="en" data-setting="language" data-value="en" aria-pressed="true" data-i18n="settings.languageEn">English</button>
+              <button class="ds-segmented__button" type="button" lang="ru" data-setting="language" data-value="ru" aria-pressed="false" data-i18n="settings.languageRu">Русский</button>
+            </span>
+          </span>
+        </div>
+      </div>
+      <p class="ds-section-label" data-i18n="settings.soundSection">Sound</p>
       <div class="ds-settings">
         <button id="settings-sound" class="ds-setting" type="button" role="switch" aria-checked="true">
           <span class="ds-setting__text">
-            <span class="ds-setting__label">Sound</span>
-            <span class="ds-setting__helper">Paper, room and a quiet verdict.</span>
+            <span class="ds-setting__label" data-i18n="settings.sound">Sound</span>
+            <span class="ds-setting__helper" data-i18n="settings.soundHelper">Paper, room and a quiet verdict.</span>
           </span>
           <span class="ds-switch" aria-hidden="true"><span class="ds-switch__knob"></span></span>
         </button>
         <button id="settings-music" class="ds-setting" type="button" role="switch" aria-checked="true">
           <span class="ds-setting__text">
-            <span class="ds-setting__label">Ambient</span>
-            <span class="ds-setting__helper">The “Ana” track. Silence when unavailable.</span>
+            <span class="ds-setting__label" data-i18n="settings.ambient">Ambient</span>
+            <span class="ds-setting__helper" data-i18n="settings.ambientHelper">The “Ana” track. Silence when unavailable.</span>
           </span>
           <span class="ds-switch" aria-hidden="true"><span class="ds-switch__knob"></span></span>
         </button>
         <button id="settings-haptics" class="ds-setting" type="button" role="switch" aria-checked="true">
           <span class="ds-setting__text">
-            <span class="ds-setting__label">Haptics</span>
-            <span class="ds-setting__helper">A short pulse for marks and evidence.</span>
+            <span class="ds-setting__label" data-i18n="settings.haptics">Haptics</span>
+            <span class="ds-setting__helper" data-i18n="settings.hapticsHelper">A short pulse for marks and evidence.</span>
           </span>
           <span class="ds-switch" aria-hidden="true"><span class="ds-switch__knob"></span></span>
         </button>
         <label class="ds-setting ds-setting--stack ds-setting--static" for="settings-volume">
           <span class="ds-setting__head">
-            <span class="ds-setting__label">Volume</span>
+            <span class="ds-setting__label" data-i18n="settings.volume">Volume</span>
             <output id="settings-volume-value" class="ds-range__value" for="settings-volume">100</output>
           </span>
           <input id="settings-volume" class="ds-range" type="range" min="0" max="100" step="1" value="100" />
@@ -365,11 +380,11 @@
       </div>
       <p id="settings-haptics-hint" class="settings-hint" hidden></p>
       <p id="settings-music-status" class="settings-hint" aria-live="polite"></p>
-      <p class="ds-dialog__text">Ambient music: "Ana" provided by mobygratis. Sound and haptics are independent; the game is fully playable with all off.</p>
+      <p class="ds-dialog__text" data-i18n="settings.credits">Ambient music: "Ana" provided by mobygratis. Sound and haptics are independent; the game is fully playable with all off.</p>
       <p id="settings-build" class="settings-hint settings-build"></p>
     </div>
     <footer class="ds-dialog__footer">
-      <button id="settings-done" class="ds-button ds-button--secondary ds-button--block" type="button">Close</button>
+      <button id="settings-done" class="ds-button ds-button--secondary ds-button--block" type="button" data-i18n="common.close">Close</button>
     </footer>
   </div>
 </dialog>
@@ -384,15 +399,15 @@
         <p id="result-text" class="ds-result__text"></p>
         <dl class="ds-result__stats">
           <div class="ds-result__stat">
-            <dt class="ds-result__label">Evidence</dt>
+            <dt class="ds-result__label" data-i18n="game.evidence">Evidence</dt>
             <dd id="result-evidence" class="ds-result__value"></dd>
           </div>
           <div class="ds-result__stat">
-            <dt class="ds-result__label">Warrants</dt>
+            <dt class="ds-result__label" data-i18n="game.warrants">Warrants</dt>
             <dd id="result-warrants" class="ds-result__value"></dd>
           </div>
           <div class="ds-result__stat">
-            <dt class="ds-result__label">Suspects</dt>
+            <dt class="ds-result__label" data-i18n="game.suspects">Suspects</dt>
             <dd id="result-suspects" class="ds-result__value"></dd>
           </div>
         </dl>
@@ -400,8 +415,8 @@
     </div>
     <footer class="ds-dialog__footer">
       <div class="ds-dialog__actions">
-        <button id="result-home" class="ds-button ds-button--secondary" type="button">Home</button>
-        <button id="result-new" class="ds-button ds-button--primary" type="button">New case</button>
+        <button id="result-home" class="ds-button ds-button--secondary" type="button" data-i18n="common.home">Home</button>
+        <button id="result-new" class="ds-button ds-button--primary" type="button" data-i18n="result.newCase">New case</button>
       </div>
     </footer>
   </div>

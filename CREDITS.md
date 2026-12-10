@@ -4,7 +4,7 @@
 
 Case titles, suspect names, clue text and code: in-house, 2026.
 
-## Quiet Grid 0.4.6
+## Quiet Grid 0.4.8
 
 Design system by Studio. Vendored CSS, themes and fonts live in
 `src/styles/vendor/quiet-grid/`; the vendor manifest records version and
@@ -24,7 +24,7 @@ No third-party icon set is required at runtime.
 
 ## Audio
 
-Sound and haptics are generated at runtime by the Quiet Grid 0.4.6 feedback
+Sound and haptics are generated at runtime by the Quiet Grid 0.4.8 feedback
 core. There is no procedural ambient bed.
 
 **Ambient music: “Ana” provided by mobygratis.**

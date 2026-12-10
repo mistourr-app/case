@@ -10,6 +10,8 @@
  * also has no "the culprit is X" branch by construction.
  */
 
+import { renderClueRu } from './clue-text.ru.js';
+
 const PREPOSITION_CAP = { in: 'In', at: 'At', by: 'By', on: 'On' };
 
 function cap(text) {
@@ -774,9 +776,16 @@ function renderTriple(theme, atoms) {
 
 /**
  * Render one clue from its structured constraints. The output is deterministic
- * for a given theme and constraint list.
+ * for a given theme and constraint list. Themes composed by the Russian content
+ * pack carry `locale: 'ru'` and are rendered by `clue-text.ru.js`; every other
+ * theme uses the English grammar below (the default).
  */
 export function renderClue(theme, constraints) {
+  if (theme?.locale === 'ru') return renderClueRu(theme, constraints);
+  return renderClueEn(theme, constraints);
+}
+
+function renderClueEn(theme, constraints) {
   const atoms = [...constraints];
   if (atoms.length === 0) return '';
   if (atoms.length === 1) return renderSingle(theme, atoms[0]);

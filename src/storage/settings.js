@@ -1,4 +1,7 @@
 const SETTINGS_KEY = 'closing-argument.settings.v1';
+// The UI language lives under its own key. Keeping it out of the settings
+// object means old saves load unchanged and the settings schema stays stable.
+const LOCALE_KEY = 'closing-argument.locale.v1';
 
 export const THEMES = Object.freeze(['system', 'light', 'dark']);
 export const MOTIONS = Object.freeze(['system', 'on', 'off']);
@@ -74,4 +77,24 @@ export function saveSettings(settings, storage) {
   }
 }
 
-export { SETTINGS_KEY };
+export function loadLocale(storage) {
+  const store = storageOrNull(storage);
+  if (!store) return 'en';
+  try {
+    return store.getItem(LOCALE_KEY) === 'ru' ? 'ru' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+export function saveLocale(locale, storage) {
+  const store = storageOrNull(storage);
+  if (!store) return;
+  try {
+    store.setItem(LOCALE_KEY, locale === 'ru' ? 'ru' : 'en');
+  } catch {
+    // Best effort; the in-memory locale still applies for this session.
+  }
+}
+
+export { SETTINGS_KEY, LOCALE_KEY };

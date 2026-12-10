@@ -21,7 +21,7 @@
  */
 
 import { createRng, randomInt } from './rng.js';
-import { generateTheme, publicCategories } from './case-content.js';
+import { generateTheme, normalizeLocale, publicCategories } from './case-content.js';
 import {
   compileModel,
   compileClues,
@@ -573,6 +573,9 @@ function chooseDifficulty(seed, requested) {
  * kit cannot yield a publishable six-clue grid (a rare structural outcome), the
  * generator retries with another composed theme before failing. The failure is
  * explicit and bounded: `maxThemes * maxWorlds` worlds, never a hang.
+ *
+ * `locale` selects the content pack (`en` default, `ru` supported). Clue text is
+ * rendered by that locale's grammar and returned already resolved.
  */
 export function generatePuzzle({
   seed = null,
@@ -584,10 +587,12 @@ export function generatePuzzle({
   maxThemes = 3,
   rng = null,
   theme: providedTheme = null,
+  locale = 'en',
 } = {}) {
   if (evidenceCount !== EVIDENCE_COUNT) {
     throw new Error(`Closing Argument requires exactly ${EVIDENCE_COUNT} evidence clues`);
   }
+  const resolvedLocale = normalizeLocale(locale);
   const actualSeed = Number.isInteger(seed)
     ? seed >>> 0
     : Math.floor((rng ? rng() : Math.random()) * 0xffffffff) >>> 0;
@@ -604,6 +609,7 @@ export function generatePuzzle({
         seed: actualSeed,
         salt: themeAttempt,
         settingIndex: themeIndex,
+        locale: resolvedLocale,
       });
     lastTheme = theme;
     if (!theme || !Array.isArray(theme.titles) || !Array.isArray(theme.suspects)) {
@@ -647,6 +653,7 @@ export function generatePuzzle({
         return {
           seed: actualSeed,
           difficulty: profile.id,
+          locale: resolvedLocale,
           theme: theme.id,
           title: theme.titles[randomInt(worldRng, theme.titles.length)],
           description: theme.description,
@@ -673,7 +680,11 @@ export function generatePuzzle({
   );
 }
 
-/** Bridge to the game's persisted `caseData` shape. */
+/**
+ * Bridge to the game's persisted `caseData` shape. All options are forwarded to
+ * `generatePuzzle`, including `locale`. The saved shape is unchanged: the UI
+ * adds `caseData.locale` itself.
+ */
 export function generateCaseData(options = {}) {
   const puzzle = generatePuzzle(options);
   return {

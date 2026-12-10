@@ -1,5 +1,6 @@
 import { createSearchIcon, createSuspectAvatar } from './icons.js';
 import { foundBadgeValue } from './found-badges.js';
+import { plural, t } from '../i18n/index.js';
 
 const LONG_PRESS_MS = 500;
 const MOVE_SLOP_PX = 8;
@@ -18,9 +19,7 @@ export function createBoard({ mount, onActivate, onClearMark }) {
   function badgeLabel(cell) {
     const value = foundBadgeValue(cell);
     if (value === null) return '';
-    return value === '1'
-      ? ', 1 adjacent find'
-      : `, ${value} adjacent finds`;
+    return plural('counts.adjacentFind', Number(value) || 0);
   }
 
   function appendFoundBadge(button, cell, { iconOnly = false } = {}) {
@@ -60,12 +59,12 @@ export function createBoard({ mount, onActivate, onClearMark }) {
     const row = Math.floor(index / state.cols) + 1;
     const col = (index % state.cols) + 1;
     const inLead = Boolean(state.caseData?.lead?.candidates?.includes(index));
-    let label = `Row ${row}, column ${col}`;
+    let label = t('board.rowCol', { row, col });
 
     if (!cell.revealed) {
-      label += ', hidden room';
-      if (inLead) label += ', lead candidate';
-      if (cell.marked) label += ', marked';
+      label += t('board.hiddenRoom');
+      if (inLead) label += t('board.leadCandidate');
+      if (cell.marked) label += t('board.marked');
       return label;
     }
 
@@ -73,20 +72,21 @@ export function createBoard({ mount, onActivate, onClearMark }) {
       const suspect = state.caseData?.suspects?.find(
         (entry) => entry.name === cell.suspect,
       );
-      return `${label}, suspect: ${cell.suspect}${
-        suspect ? `, ${suspect.role}` : ''
+      return `${label}${t('board.suspect', { name: cell.suspect })}${
+        suspect ? t('board.role', { role: suspect.role }) : ''
       }${badgeLabel(cell)}`;
     }
     if (cell.type === 'scene') {
-      return `${label}, crime scene, evidence: ${cell.clue.text}${badgeLabel(cell)}`;
+      return `${label}${t('board.scene', { text: cell.clue.text })}${badgeLabel(cell)}`;
     }
     if (cell.type === 'clue') {
-      return `${label}, evidence clue: ${cell.clue.text}${badgeLabel(cell)}`;
+      return `${label}${t('board.clue', { text: cell.clue.text })}${badgeLabel(cell)}`;
     }
-    if (cell.number === null) return `${label}, open room`;
-    return `${label}, open room, ${cell.number} ${
-      cell.number === 1 ? 'find' : 'finds'
-    } nearby`;
+    if (cell.number === null) return `${label}${t('board.openRoom')}`;
+    return `${label}${t('board.openRoomNumber', {
+      number: cell.number,
+      nearby: plural('counts.nearby', cell.number),
+    })}`;
   }
 
   function createCell(index) {

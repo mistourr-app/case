@@ -1,3 +1,4 @@
+import { EVIDENCE_TARGET } from '../engine/constants.js';
 import {
   hasAllEvidence,
   hasAllSuspects,
@@ -6,6 +7,7 @@ import {
   suspectCount,
 } from '../engine/game.js';
 import { createLockIcon, createSuspectAvatar } from './icons.js';
+import { t } from '../i18n/index.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -52,8 +54,7 @@ export function renderCaseFile(
   }
 
   const description =
-    state.caseData.description ||
-    'Five people, one room, and a version of events that does not quite fit.';
+    state.caseData.description || t('caseFile.defaultDescription');
   body.appendChild(element('p', 'case__description', description));
 
   const crimeValues = state.caseData.categories.map(
@@ -63,7 +64,9 @@ export function renderCaseFile(
     element(
       'p',
       'case__crime',
-      `Crime fact · ${crimeValues.map(displayValue).join(' · ')}`,
+      t('caseFile.crimeFact', {
+        values: crimeValues.map(displayValue).join(' · '),
+      }),
     ),
   );
 
@@ -77,11 +80,14 @@ export function renderCaseFile(
     element(
       'p',
       'ds-section-label',
-      `Evidence · ${foundEvidence.length}/6`,
+      t('caseFile.evidenceLabel', {
+        found: foundEvidence.length,
+        total: EVIDENCE_TARGET,
+      }),
     ),
   );
   if (foundEvidence.length === 0) {
-    body.appendChild(element('p', 'case__empty', 'No evidence found yet.'));
+    body.appendChild(element('p', 'case__empty', t('caseFile.noEvidence')));
   } else {
     const list = element('ul', 'case__clues case__clue-list');
     for (const clue of foundEvidence) list.appendChild(clueItem(clue, 'E'));
@@ -90,15 +96,11 @@ export function renderCaseFile(
 
   /* ---------------------------------------------------------- deduction --- */
 
-  body.appendChild(element('p', 'ds-section-label', 'Deduction'));
+  body.appendChild(element('p', 'ds-section-label', t('caseFile.deduction')));
 
   if (!canDeduce) {
     body.appendChild(
-      element(
-        'p',
-        'case__deduction-lock',
-        'Find all six evidence and five suspects to unlock.',
-      ),
+      element('p', 'case__deduction-lock', t('caseFile.deductionLock')),
     );
   }
 
@@ -108,7 +110,9 @@ export function renderCaseFile(
 
   const grid = element('div', 'case__grid');
   const header = element('div', 'case__grid-row case__grid-head');
-  header.appendChild(element('span', 'case__grid-corner', 'Suspect'));
+  header.appendChild(
+    element('span', 'case__grid-corner', t('caseFile.suspectColumn')),
+  );
   for (const category of categories) {
     header.appendChild(
       element('span', 'case__grid-category', category.label),
@@ -166,7 +170,10 @@ export function renderCaseFile(
     element(
       'p',
       'ds-section-label',
-      `Suspects · ${suspectsFound}/5`,
+      t('caseFile.suspectsLabel', {
+        found: suspectsFound,
+        total: suspects.length,
+      }),
     ),
   );
 
@@ -191,7 +198,7 @@ export function renderCaseFile(
       element(
         'p',
         'ds-list-row__meta',
-        found ? suspect.role : `${suspect.role} · not found`,
+        found ? suspect.role : t('caseFile.notFound', { role: suspect.role }),
       ),
     );
     row.appendChild(copy);
@@ -200,11 +207,14 @@ export function renderCaseFile(
     const button = element(
       'button',
       'ds-button ds-button--secondary ds-button--sm',
-      'Accuse',
+      t('caseFile.accuse'),
     );
     button.type = 'button';
     button.dataset.caseAccuse = suspect.name;
-    button.setAttribute('aria-label', `Accuse ${suspect.name}`);
+    button.setAttribute(
+      'aria-label',
+      t('caseFile.accuseAria', { name: suspect.name }),
+    );
     button.addEventListener('click', () => onAccuse(suspect.name));
     action.appendChild(button);
     row.appendChild(action);

@@ -11,6 +11,7 @@ import {
   isGridComplete,
 } from './deduction.js';
 import { createRng, randomInt } from './rng.js';
+import { normalizeLocale, plural, t } from '../i18n/index.js';
 
 const SECTOR_SIZE = 3;
 
@@ -96,10 +97,10 @@ function foundClue(state, clue) {
 
 export function leadSummary(state) {
   const count = state?.caseData?.lead?.candidates?.length || 0;
-  if (count <= 0) return { count: 0, label: 'Lead · closed' };
+  if (count <= 0) return { count: 0, label: t('lead.closed') };
   return {
     count,
-    label: `Lead · ${count} ${count === 1 ? 'room' : 'rooms'}`,
+    label: plural('counts.rooms', count),
   };
 }
 
@@ -217,6 +218,8 @@ export function migrateCase(state, { rng = Math.random } = {}) {
   if (state.caseData.theme === undefined) state.caseData.theme = null;
   if (state.caseData.metrics === undefined) state.caseData.metrics = null;
   if (state.caseData.puzzle === undefined) state.caseData.puzzle = null;
+  // Cases created before the locale field are English by definition.
+  state.caseData.locale = normalizeLocale(state.caseData.locale);
   if (typeof state.caseData.description !== 'string' || !state.caseData.description) {
     state.caseData.description =
       themeById(state.caseData.theme)?.description ||
@@ -279,12 +282,17 @@ export function createCase({
   difficulty = 'mixed',
   templateIndex = null,
   themeIndex = null,
+  locale = 'en',
 } = {}) {
   if (!Number.isInteger(cols) || cols < 4) throw new Error('cols must be an integer >= 4');
   if (!Number.isInteger(rows) || rows < 4) throw new Error('rows must be an integer >= 4');
   if (!Number.isInteger(warrants) || warrants < 0) {
     throw new Error('warrants must be an integer >= 0');
   }
+
+  // The case language is fixed when the case is created. The UI language may
+  // change later, but this case keeps its own text.
+  const caseLocale = normalizeLocale(locale);
 
   // Resolve the case seed once. Without an explicit seed the random stream is
   // sampled exactly once, so content and board placement share one reproducible
@@ -301,6 +309,9 @@ export function createCase({
     rng: placementRng,
     difficulty,
     themeIndex: selectedTheme,
+    // Content generation is locale-aware where available; older generators
+    // simply ignore the extra option.
+    locale: caseLocale,
   });
 
   const total = cols * rows;
@@ -365,6 +376,7 @@ export function createCase({
     caseData: {
       title: generated.title,
       description: generated.description,
+      locale: caseLocale,
       leadEnabled: lead,
       suspects: generated.suspects.map((suspect) => ({ ...suspect })),
       culprit: generated.culprit,
@@ -503,16 +515,24 @@ function triggerWarrantLoss(state) {
   if (state.phase !== PHASE.PLAYING) return null;
   if (state.warrants > 0) return null;
   if (allSpecialsFound(state)) return null;
+  const evidence = evidenceCount(state);
+  const suspects = suspectCount(state);
+  const suspectTotal = state.caseData?.suspects?.length || 5;
   state.phase = PHASE.LOST;
   state.lossCause = 'warrants';
   state.result = {
     kind: 'lose',
-    title: 'Out of warrants.',
-    text: `Warrants exhausted. Evidence ${evidenceCount(state)}/6 · Suspects ${suspectCount(state)}/5.`,
+    title: t('result.warrantsTitle'),
+    text: t('result.warrantsText', {
+      evidence,
+      suspects,
+      total: EVIDENCE_TARGET,
+      suspectTotal,
+    }),
     accused: null,
     cause: 'warrants',
-    evidence: evidenceCount(state),
-    suspects: suspectCount(state),
+    evidence,
+    suspects,
   };
   return state.result;
 }
@@ -599,16 +619,16 @@ export function accuse(state, name) {
     state.phase = PHASE.WON;
     state.result = {
       kind: 'win',
-      title: 'Case closed.',
-      text: `${name} was the culprit. The case is closed.`,
+      title: t('result.winTitle'),
+      text: t('result.winText', { name }),
       accused: name,
     };
   } else {
     state.phase = PHASE.LOST;
     state.result = {
       kind: 'lose',
-      title: 'Wrong accusation.',
-      text: `${name} is innocent. The real culprit was ${state.caseData.culprit}.`,
+      title: t('result.loseTitle'),
+      text: t('result.loseText', { name, culprit: state.caseData.culprit }),
       accused: name,
     };
   }

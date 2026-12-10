@@ -8,11 +8,17 @@ import {
   TRACK_FADE_OUT,
   TRACK_FALLBACK_MS,
 } from './audio/ana-track.js';
-import { loadSettings, saveSettings } from './storage/settings.js';
+import { loadSettings, loadLocale, saveLocale, saveSettings } from './storage/settings.js';
 import { clearCase, loadCase, saveCase } from './storage/save.js';
 import {
+  getLocale,
+  initI18n,
+  normalizeLocale,
+  plural,
+  t,
+} from './i18n/index.js';
+import {
   EVIDENCE_TARGET,
-  MARK_HINT,
   PHASE,
 } from './engine/constants.js';
 import {
@@ -97,10 +103,21 @@ const settingsMusicStatus = document.getElementById('settings-music-status');
 const settingsBuild = document.getElementById('settings-build');
 const themeButtons = [...settingsDialog.querySelectorAll('[data-setting="theme"]')];
 const motionButtons = [...settingsDialog.querySelectorAll('[data-setting="reduceMotion"]')];
+const languageButtons = [
+  ...settingsDialog.querySelectorAll('[data-setting="language"]'),
+];
+
+/* ------------------------------------------------------------- locale --- */
+
+// Precedence: an explicit `?lang=` wins and persists, then the stored choice,
+// then English. The UI locale never rewrites an existing case.
+const urlLocale = new URLSearchParams(location.search).get('lang');
+const initialLocale = urlLocale ? normalizeLocale(urlLocale) : loadLocale();
+initI18n(initialLocale);
+if (urlLocale) saveLocale(initialLocale);
 
 let state = null;
 let savedGame = null;
-let lastMessage = MARK_HINT;
 let lastFocus = null;
 let confirmCallback = null;
 let prefs = loadSettings();
@@ -156,23 +173,22 @@ const board = createBoard({
 });
 
 function setLog(message) {
-  lastMessage = message;
   gameLog.textContent = message;
 }
 
 function leadHint() {
   if (state?.caseData?.leadEnabled === false) {
-    return 'Read the numbers. Tap to mark, hold to clear.';
+    return t('status.numbersOnly');
   }
   const lead = leadSummary(state);
   return lead.count
-    ? `${lead.label}. One find is hidden in this sector.`
-    : MARK_HINT;
+    ? t('status.leadHint', { lead: lead.label })
+    : t('status.markHint');
 }
 
 function leadSuffix() {
   const lead = leadSummary(state);
-  return lead.count ? ` · ${lead.label}` : '';
+  return lead.count ? t('status.leadSuffix', { lead: lead.label }) : '';
 }
 
 function playCue(cue) {
@@ -281,13 +297,13 @@ function checkDeployedBuild() {
 function hapticsHint() {
   switch (hapticsState.reason) {
     case 'ios':
-      return 'Haptics are not available on iPhone or iPad in this browser.';
+      return t('settings.hintIos');
     case 'android-firefox':
-      return 'Use Chrome for haptics on Android.';
+      return t('settings.hintAndroidFirefox');
     case 'no-api':
-      return 'This browser does not support haptics.';
+      return t('settings.hintNoApi');
     default:
-      return 'Haptics are not available in this browser.';
+      return t('settings.hintDefault');
   }
 }
 
@@ -319,6 +335,17 @@ function syncSettings() {
       String(prefs.reduceMotion === button.dataset.value),
     );
   }
+  for (const button of languageButtons) {
+    button.setAttribute(
+      'aria-pressed',
+      String(getLocale() === button.dataset.value),
+    );
+  }
+  if (settingsBuild) {
+    settingsBuild.textContent = t('settings.build', {
+      id: BUILD_STAMPED ? BUILD_ID : buildMeta() || 'dev',
+    });
+  }
 
   let status;
   const pausedBySheet =
@@ -327,26 +354,26 @@ function syncSettings() {
     confirmDialog.open ||
     resultDialog.open;
   if (!next.sound || !next.music) {
-    status = 'Ambient off';
+    status = t('settings.ambientOff');
   } else if (pausedBySheet) {
-    status = 'Ambient paused';
+    status = t('settings.ambientPaused');
   } else {
     switch (engineState.track.status) {
       case 'ready':
-        status = 'Ana ready';
+        status = t('settings.anaReady');
         break;
       case 'loading':
-        status = 'Ana loading';
+        status = t('settings.anaLoading');
         break;
       case 'error':
       case 'unavailable':
-        status = 'Ambient unavailable — silence';
+        status = t('settings.ambientUnavailable');
         break;
       case 'off':
-        status = 'Ambient off';
+        status = t('settings.ambientOff');
         break;
       default:
-        status = 'Ambient idle';
+        status = t('settings.ambientIdle');
     }
   }
   settingsMusicStatus.textContent = status;
@@ -381,6 +408,48 @@ function setPref(patch) {
   prefs = { ...prefs, ...patch };
   saveSettings(prefs);
   applyTheme();
+}
+
+/**
+ * Fill every static string in index.html from the active dictionary. The HTML
+ * keeps English as its no-JS fallback; this pass makes the shell follow the
+ * chosen locale.
+ */
+function applyStaticTranslations() {
+  for (const node of document.querySelectorAll('[data-i18n]')) {
+    node.textContent = t(node.dataset.i18n);
+  }
+  for (const node of document.querySelectorAll('[data-i18n-aria-label]')) {
+    node.setAttribute('aria-label', t(node.dataset.i18nAriaLabel));
+  }
+  document.title = t('meta.title');
+  const description = document.querySelector('meta[name="description"]');
+  if (description) description.setAttribute('content', t('meta.description'));
+}
+
+/**
+ * Switch the UI language without touching the current case. The case keeps the
+ * language it was generated in; only the interface, log line and aria names are
+ * rebuilt. Progress, warrants and marks are left exactly as they are.
+ */
+function applyLocale(locale, { persist = true } = {}) {
+  const next = initI18n(locale);
+  if (persist) saveLocale(next);
+  document.documentElement.lang = next;
+  document.documentElement.dataset.locale = next;
+  applyStaticTranslations();
+  refreshHome();
+  if (state && state.phase === PHASE.PLAYING) {
+    if (!game.hidden) renderGame();
+    setLog(leadHint());
+  }
+  updatePause();
+  syncSettings();
+  return next;
+}
+
+function setLocale(locale) {
+  applyLocale(locale, { persist: true });
 }
 
 function updateAmbient() {
@@ -437,19 +506,23 @@ function renderGame({ focusIndex = null } = {}) {
   const suspects = suspectCount(state);
   const allEvidence = hasAllEvidence(state);
   const allSuspects = hasAllSuspects(state);
+  const suspectsTotal = state.caseData.suspects.length;
 
   caseWarrants.textContent = String(state.warrants);
   caseEvidence.textContent = `${evidence}/${EVIDENCE_TARGET}`;
-  caseSuspects.textContent = `${suspects}/5`;
+  caseSuspects.textContent = `${suspects}/${suspectsTotal}`;
 
   const ready = allEvidence && allSuspects && state.phase === PHASE.PLAYING;
   caseButton.disabled = !ready;
   caseButton.classList.toggle('is-ready', ready);
   caseButton.setAttribute(
     'aria-label',
-    ready
-      ? `Open case file, evidence ${evidence} of ${EVIDENCE_TARGET}, suspects ${suspects} of 5`
-      : `Case file locked, evidence ${evidence} of ${EVIDENCE_TARGET}, suspects ${suspects} of 5`,
+    t(ready ? 'game.caseFileOpenAria' : 'game.caseFileLockedAria', {
+      evidence,
+      suspects,
+      total: EVIDENCE_TARGET,
+      suspectTotal: suspectsTotal,
+    }),
   );
 
   board.render(state, { focusIndex });
@@ -501,7 +574,7 @@ function startCase(level = CASE_LEVELS[0]) {
   showScreen('game');
   boardMount.replaceChildren();
   caseButton.disabled = true;
-  setLog(MARK_HINT);
+  setLog(t('status.markHint'));
 
   let launched = false;
   const launch = () => {
@@ -512,6 +585,7 @@ function startCase(level = CASE_LEVELS[0]) {
       rows: level.rows,
       warrants: level.warrants,
       lead: level.lead !== false,
+      locale: getLocale(),
     });
     saveCase(state);
     playCue(CUE.start);
@@ -583,9 +657,9 @@ function requestRestart() {
   }
   const level = levelForState(state);
   openConfirm({
-    title: 'Restart this case?',
-    text: 'The current case will be lost and a new one will start.',
-    label: 'Restart',
+    title: t('confirm.restartTitle'),
+    text: t('confirm.restartText'),
+    label: t('confirm.restartLabel'),
     onConfirm: () => startCase(level),
     opener: pauseRestart,
   });
@@ -613,25 +687,26 @@ function handleBoardActivate(index, action) {
   }
 
   if (action === 'open') {
-    setLog('Already open.');
+    setLog(t('status.alreadyOpen'));
     return;
   }
 
   if (action !== 'search') return;
 
   const event = searchCell(state, index);
+  const suspectsTotal = state.caseData.suspects.length;
   if (event.type === 'no-warrants') {
     playCue(CUE.locked);
     setLog(
       hasAllEvidence(state) && hasAllSuspects(state)
-        ? 'No warrants left. Open the Case File and accuse when ready.'
-        : 'No warrants. The case can no longer be closed.',
+        ? t('status.noWarrantsReady')
+        : t('status.noWarrantsLost'),
     );
     renderGame({ focusIndex: index });
     return;
   }
   if (event.type === 'already-open') {
-    setLog('Already open.');
+    setLog(t('status.alreadyOpen'));
     return;
   }
   if (event.type === 'lost') {
@@ -645,23 +720,41 @@ function handleBoardActivate(index, action) {
     const suspect = state.caseData.suspects.find(
       (entry) => entry.name === event.suspect,
     );
+    const person = suspect
+      ? `${event.suspect}, ${suspect.role}`
+      : event.suspect;
     setLog(
-      `Suspect found · ${event.suspect}${
-        suspect ? `, ${suspect.role}` : ''
-      } · Suspects ${event.suspects}/5${leadSuffix()}.`,
+      t('status.suspectFound', {
+        person,
+        suspects: event.suspects,
+        total: suspectsTotal,
+        lead: leadSuffix(),
+      }),
     );
   } else if (event.type === 'clue') {
     playCue(CUE.clue);
     if (event.allEvidence && hasAllSuspects(state)) {
-      setLog('All evidence and suspects found. The Case File is unlocked; accuse when ready.');
+      setLog(t('status.allFound'));
     } else if (event.allEvidence) {
-      setLog('All six evidence pieces found. Find the remaining suspects.');
+      setLog(t('status.allEvidence'));
     } else {
-      setLog(`Evidence ${event.evidence}/6 · +1 warrant${leadSuffix()}.`);
+      setLog(
+        t('status.evidenceGain', {
+          evidence: event.evidence,
+          total: EVIDENCE_TARGET,
+          lead: leadSuffix(),
+        }),
+      );
     }
   } else if (event.type === 'empty') {
     playCue(CUE.open);
-    setLog(`Empty room · ${event.number} ${event.noun} nearby${leadSuffix()}.`);
+    setLog(
+      t('status.emptyRoom', {
+        number: event.number,
+        nearby: plural('counts.nearby', event.number),
+        lead: leadSuffix(),
+      }),
+    );
   }
 
   persist();
@@ -711,13 +804,16 @@ function showResult() {
   if (!state?.result) return;
   clearCase();
   const result = state.result;
-  resultKicker.textContent =
-    result.kind === 'win' ? 'Case closed' : 'Case unsolved';
+  resultKicker.textContent = t(
+    result.kind === 'win' ? 'result.kickerWin' : 'result.kickerLose',
+  );
   resultTitle.textContent = result.title;
   resultText.textContent = result.text;
   resultEvidence.textContent = `${evidenceCount(state)}/${EVIDENCE_TARGET}`;
   resultWarrants.textContent = String(state.warrants);
-  resultSuspects.textContent = `${suspectCount(state)}/5`;
+  resultSuspects.textContent = `${suspectCount(state)}/${
+    state.caseData.suspects.length
+  }`;
   resultDialog.showModal();
   resultTitle.focus({ preventScroll: true });
   updateAmbient();
@@ -733,22 +829,7 @@ function openInfo(title, html) {
 }
 
 function howToHtml() {
-  return [
-    '<h3>Search the board</h3>',
-    '<p>The case is a 5×5 board with six evidence clues and five suspects hidden among empty rooms. Tap a hidden room once to mark it, tap a marked room to search it, and hold, right-click or press Delete to clear the mark.</p>',
-    '<h3>Read the numbers</h3>',
-    '<p>A number in an open room counts the evidence clues and suspects in its eight neighbouring rooms. A 0 means nothing nearby.</p>',
-    '<h3>Warrants</h3>',
-    '<p>You start with 5 warrants. Finding evidence or a suspect returns 1; an empty room spends 1. If warrants reach 0 before all eleven are found, the case is lost.</p>',
-    '<h3>Find everyone</h3>',
-    '<p>Find all six evidence clues and all five suspects.</p>',
-    '<h3>Deduction</h3>',
-    '<p>The Case File opens once all six evidence and five suspects are found. It holds three categories with five values each. The grid is optional — fill it in if it helps. The crime fact gives the culprit\'s three values.</p>',
-    '<h3>Accuse</h3>',
-    '<p>With the Case File open you may accuse any suspect without filling the grid. A wrong accusation ends the case.</p>',
-    '<h3>Saved cases</h3>',
-    '<p>Your case is saved on this device. <strong>Continue</strong> resumes the saved case; <strong>Play</strong> starts a new one.</p>',
-  ].join('');
+  return t('howTo.body');
 }
 
 function openConfirm({ title, text, label, onConfirm, opener }) {
@@ -770,9 +851,9 @@ function requestHome() {
     return;
   }
   openConfirm({
-    title: 'Leave this case?',
-    text: 'Your current case is saved. You can continue it from Home.',
-    label: 'Leave',
+    title: t('confirm.leaveTitle'),
+    text: t('confirm.leaveText'),
+    label: t('confirm.leaveLabel'),
     onConfirm: showHome,
     opener: pauseHome,
   });
@@ -781,9 +862,9 @@ function requestHome() {
 function requestNewCase(level, opener) {
   if (loadCase()) {
     openConfirm({
-      title: 'Start a new case?',
-      text: 'Current case will be lost.',
-      label: 'New case',
+      title: t('confirm.newTitle'),
+      text: t('confirm.newText'),
+      label: t('confirm.newLabel'),
       onConfirm: () => startCase(level),
       opener,
     });
@@ -809,7 +890,7 @@ root.addEventListener('keydown', () => feedback.unlock());
 
 homePlay.addEventListener('click', handleHomePlay);
 homeContinue?.addEventListener('click', handleHomeContinue);
-homeHow.addEventListener('click', () => openInfo('How to play', howToHtml()));
+homeHow.addEventListener('click', () => openInfo(t('howTo.title'), howToHtml()));
 homeSettings.addEventListener('click', openSettings);
 
 gamePause.addEventListener('click', () => {
@@ -851,7 +932,7 @@ pauseResume.addEventListener('click', () => {
 pauseHome.addEventListener('click', requestHome);
 pauseRestart.addEventListener('click', requestRestart);
 pauseSettings.addEventListener('click', openSettings);
-pauseHow.addEventListener('click', () => openInfo('How to play', howToHtml()));
+pauseHow.addEventListener('click', () => openInfo(t('howTo.title'), howToHtml()));
 
 infoClose.addEventListener('click', () => closeDialog(infoDialog));
 infoDone.addEventListener('click', () => closeDialog(infoDialog));
@@ -881,6 +962,9 @@ for (const button of motionButtons) {
   button.addEventListener('click', () =>
     setPref({ reduceMotion: button.dataset.value }),
   );
+}
+for (const button of languageButtons) {
+  button.addEventListener('click', () => setLocale(button.dataset.value));
 }
 settingsSound.addEventListener('click', () => {
   const next = !feedback.getSettings().sound;
@@ -966,11 +1050,8 @@ try {
   if (pendingNewCase) sessionStorage.removeItem('closing-argument.pending-new');
 } catch (error) {}
 
-refreshHome();
+applyLocale(initialLocale, { persist: false });
 applyTheme();
-if (settingsBuild) {
-  settingsBuild.textContent = `Build ${BUILD_STAMPED ? BUILD_ID : buildMeta() || 'dev'}`;
-}
 if (pendingNewCase) startCase();
 checkDeployedBuild();
 document.addEventListener('visibilitychange', () => {
@@ -989,8 +1070,10 @@ if (new URLSearchParams(location.search).has('debug')) {
     openPause,
     resumeGame,
     openSettings,
-    openHowTo: () => openInfo('How to play', howToHtml()),
+    openHowTo: () => openInfo(t('howTo.title'), howToHtml()),
     setTheme: (theme) => setPref({ theme }),
+    setLocale: (locale) => setLocale(locale),
+    getLocale: () => getLocale(),
     getPrefs: () => ({ ...prefs }),
     getLead: () => leadSummary(state),
     getSuspects: () => suspectCount(state),

@@ -23,6 +23,27 @@
  */
 
 import { createRng, randomInt } from './rng.js';
+import { generateRuTheme } from './case-content.ru.js';
+
+export const SUPPORTED_LOCALES = Object.freeze(['en', 'ru']);
+
+/**
+ * Normalise a locale option. `undefined`, `null` and the empty string mean the
+ * English default so old callers and saved requests keep working.
+ */
+export function normalizeLocale(locale = 'en') {
+  if (locale === undefined || locale === null || locale === '') return 'en';
+  if (typeof locale !== 'string') {
+    throw new TypeError(`Unsupported locale: ${String(locale)}`);
+  }
+  const value = locale.toLowerCase();
+  if (!SUPPORTED_LOCALES.includes(value)) {
+    throw new Error(
+      `Unsupported locale "${locale}". Closing Argument supports: ${SUPPORTED_LOCALES.join(', ')}.`,
+    );
+  }
+  return value;
+}
 
 const item = (noun, extra = {}) => ({
   noun,
@@ -503,7 +524,13 @@ export function generateTheme({
   seed = 1,
   salt = 0,
   settingIndex = null,
+  locale = 'en',
 } = {}) {
+  const resolvedLocale = normalizeLocale(locale);
+  if (resolvedLocale === 'ru') {
+    return generateRuTheme({ seed, salt, settingIndex });
+  }
+
   const mix =
     ((seed >>> 0) ^
       Math.imul((salt | 0) + 1, 0x9e3779b1) ^
@@ -636,6 +663,7 @@ export function generateTheme({
     id: selectedSetting.id,
     setting: selectedSetting.id,
     label: selectedSetting.label,
+    locale: 'en',
     titles,
     description,
     suspects,
@@ -663,3 +691,17 @@ export function settingByIndex(index) {
     ((index % CASE_SETTINGS.length) + CASE_SETTINGS.length) % CASE_SETTINGS.length
   ];
 }
+
+export {
+  RU_SETTINGS,
+  RU_NAME_BANK,
+  RU_NAME_GENDER,
+  RU_TITLE_ADJECTIVES,
+  RU_TITLE_PATTERNS,
+  RU_DESCRIPTION_OPENERS,
+  RU_DESCRIPTION_MIDDLES,
+  RU_DESCRIPTION_CLOSERS,
+  generateRuTheme,
+  ruSettingById,
+  ruSettingByIndex,
+} from './case-content.ru.js';

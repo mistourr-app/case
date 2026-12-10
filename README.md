@@ -5,8 +5,8 @@ room, spend warrants, and name the person who did it.
 
 - Play: <https://mistourr-app.github.io/closing-argument/>
 - Version: 1.4.0
-- Build: b21c61a3d7
-- Design system: Quiet Grid 0.4.7
+- Build: 9d9cfb3e70
+- Design system: Quiet Grid 0.4.8 (EN/RU)
 
 This repository contains the deploy artifact only. The source lives in the
 Studio monorepo. The game runs fully in the browser, works offline after the
@@ -19,3 +19,4 @@ If the track is unavailable, ambient is silent.
 
 Built with the Quiet Grid `sweeper-case` theme. No external art or runtime
 services.
+
