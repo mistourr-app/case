@@ -1,5 +1,5 @@
 /**
- * Closing Argument — English copy.
+ * A Quiet Case — English copy.
  *
  * Every visible string and accessible name lives here. The brand name and
  * wordmark are deliberately identical in both dictionaries: "A Quiet Case" is

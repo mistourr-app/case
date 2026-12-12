@@ -1,6 +1,6 @@
 # Credits
 
-## Closing Argument
+## A Quiet Case
 
 Case titles, suspect names, clue text and code: in-house, 2026.
 

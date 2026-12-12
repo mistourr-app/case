@@ -1,1 +1,1 @@
-export const BRAND = 'Closing Argument';
+export const BRAND = 'A Quiet Case';
